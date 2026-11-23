@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The measuring stick</title>
+<meta name="description" content="Rate your dick against measured male pornstars.">
+<style>
+  :root{
+    --bg:#0f1216; --panel:#171c23; --line:#252c36; --fg:#e8edf3;
+    --dim:#8b97a6; --faint:#5c6675; --blue:#3b82f6; --teal:#14b8a6; --hi:#1a2430;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--fg);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;
+    padding:28px 18px 60px;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:26px;font-weight:600;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--dim);font-size:13px;margin:0 0 22px}
+  .sub a{color:var(--faint)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:620px){.grid{grid-template-columns:1fr}}
+  .drop{
+    border:1px dashed var(--line);border-radius:14px;height:280px;background:var(--panel);
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    color:var(--faint);cursor:pointer;overflow:hidden;transition:border-color .15s;
+  }
+  .drop:hover,.drop.over{border-color:var(--blue)}
+  .drop img{width:100%;height:100%;object-fit:cover;display:block}
+  .drop span{font-size:13px;line-height:1.7}
+  .drop small{display:block;font-size:11px;color:var(--faint)}
+  .btn{
+    width:100%;margin-top:8px;padding:9px;border-radius:9px;border:1px solid var(--line);
+    background:transparent;color:var(--dim);font:inherit;font-size:12px;cursor:pointer;
+  }
+  .btn:hover{color:var(--fg);border-color:var(--faint)}
+  label.row{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:7px}
+  label.row b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--blue);margin:0 0 2px}
+  .scale{display:flex;justify-content:space-between;font-size:10px;color:var(--faint);margin-bottom:18px}
+  .girthlabel{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim);margin-bottom:7px}
+  input[type=range]:disabled{opacity:.35}
+  .verdict{margin-top:22px;padding:18px;border-radius:14px;background:var(--panel);border-left:4px solid var(--blue)}
+  .verdict h2{font-size:21px;font-weight:600;margin:0}
+  .verdict p{margin:5px 0 0;font-size:13px;color:var(--dim)}
+  .stats{display:flex;gap:26px;margin-top:14px;font-size:12px;color:var(--faint)}
+  .stats b{display:block;font-size:20px;color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+  h3{font-size:12px;font-weight:500;color:var(--dim);margin:26px 0 8px;text-transform:lowercase}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media(max-width:520px){.cards{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--panel)}
+  .card .ph{height:130px;background:#1d232c;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:22px;font-weight:600}
+  .card .ph img{width:100%;height:100%;object-fit:cover}
+  .card .txt{padding:9px 10px}
+  .card .txt b{font-size:12px;font-weight:500;display:block}
+  .card .txt span{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .ladder{border-top:1px solid var(--line)}
+  .row{display:flex;align-items:center;gap:11px;padding:7px 6px;border-bottom:1px solid #1b212a}
+  .row.beat{background:var(--hi)}
+  .ava{width:30px;height:30px;border-radius:50%;overflow:hidden;background:#232a34;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--faint)}
+  .ava img{width:100%;height:100%;object-fit:cover}
+  .name{flex:1;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar{width:34%;height:6px;background:#232a34;border-radius:3px;overflow:hidden;flex:none}
+  .bar i{display:block;height:100%;background:var(--faint)}
+  .beat .bar i{background:var(--blue)}
+  .num{width:66px;text-align:right;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
+  footer{margin-top:16px;font-size:10.5px;color:var(--faint);line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>The measuring stick</h1>
+  <p class="sub">Upload a photo, read off the numbers, get ranked against measured pornstars. Nothing is uploaded — the file is read locally by your browser.</p>
+
+  <div class="grid">
+    <div>
+      <div class="drop" id="drop">
+        <span id="dropText">Tap or drop a photo<small>jpg · png · heic · webp</small></span>
+      </div>
+      <input id="file" type="file" accept="image/*" hidden>
+      <button class="btn" id="clear">Clear photo</button>
+    </div>
+    <div>
+      <label class="row">Length <b id="lenOut">7.0 in</b></label>
+      <input id="len" type="range" min="4" max="10.5" step="0.1" value="7">
+      <div class="scale"><span>4</span><span>10.5</span></div>
+
+      <label class="girthlabel"><input id="gOn" type="checkbox" checked> Girth <b id="girthOut" style="color:var(--fg);font-variant-numeric:tabular-nums">5.5 in</b></label>
+      <input id="girth" type="range" min="4" max="7.5" step="0.1" value="5.5">
+      <div class="scale"><span>4</span><span>7.5</span></div>
+    </div>
+  </div>
+
+  <div class="verdict">
+    <h2 id="vTitle"></h2>
+    <p id="vDesc"></p>
+    <div class="stats">
+      <div><b id="pct"></b>percentile</div>
+      <div><b id="beat"></b>stars you out-rank</div>
+    </div>
+  </div>
+
+  <h3>Closest matched pros</h3>
+  <div class="cards" id="cards"></div>
+
+  <h3>Full ladder — where you land</h3>
+  <div class="ladder" id="ladder"></div>
+
+  <footer>
+    Length is the primary rank; girth is shown where published and shifts the verdict copy.
+    Measurements are disputed across sources — reference, not gospel.
+    Some reference photos are stand-ins where a matching still wasn't available.
+    Data: <a href="https://nichepornsites.com/cock-sizes-of-famous-pornstars/" style="color:var(--faint)">nichepornsites, Nov 2026</a>.
+  </footer>
+</div>
+
+<script>
+const STARS = [
+  {n:"Bam", l:10, g:6.8, img:"https://x.jjj.cam/pics/roccosiffredi/roccosiffredi-model/unexpected-big-cock-document/roccosiffredi-model-13.jpg"},
+  {n:"Eduardo Picasso", l:10.5, img:"https://thelordofporn.com/wp-content/uploads/2025/03/Julio-Gomez-monster-cock2.jpeg"},
+  {n:"Rick Dotadão", l:9.9, img:"https://cdn.blacked.com/scene/videoimages/100787/mainLandscape/1538731174587/blacked-brake-is-back-2_1920x1080.jpeg"},
+  {n:"John Holmes", l:11, img:"https://r2.cumm.co.uk/2024/03/celebrity-cock-john-holmes-vintage.jpg"},
+  {n:"Julio Gomez", l:9.7, g:6.6, img:"https://thelordofporn.com/wp-content/uploads/2025/03/Julio-G
