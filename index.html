@@ -8,7 +8,7 @@
 <style>
   :root{
     --bg:#0f1216; --panel:#171c23; --line:#252c36; --fg:#e8edf3;
-    --dim:#8b97a6; --faint:#5c6675; --blue:#3b82f6; --hi:#1a2430;
+    --dim:#8b97a6; --faint:#5c6675; --blue:#3b82f6; --teal:#14b8a6; --hi:#1a2430;
   }
   *{box-sizing:border-box}
   body{
@@ -30,13 +30,17 @@
   }
   .drop:hover,.drop.over{border-color:var(--blue)}
   .drop img{width:100%;height:100%;object-fit:cover;display:block}
-  .drop span{font-size:13px;line-height:1.7}
+  .drop span{font-size:13px;line-height:1.7;padding:12px}
   .drop small{display:block;font-size:11px;color:var(--faint)}
   .btn{
     width:100%;margin-top:8px;padding:9px;border-radius:9px;border:1px solid var(--line);
     background:transparent;color:var(--dim);font:inherit;font-size:12px;cursor:pointer;
   }
   .btn:hover{color:var(--fg);border-color:var(--faint)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
+  .btn.primary:hover{background:#2f6fe0}
+  .btn.primary:disabled{background:#2a3646;border-color:#2a3646;color:var(--faint)}
   label.row{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:7px}
   label.row b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
   input[type=range]{width:100%;accent-color:var(--blue);margin:0 0 2px}
@@ -68,12 +72,24 @@
   .beat .bar i{background:var(--blue)}
   .num{width:66px;text-align:right;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
   footer{margin-top:16px;font-size:10.5px;color:var(--faint);line-height:1.7}
+  .note{margin-top:10px;padding:10px 12px;border-radius:9px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.6}
+  .note.err{border-color:#7f2d2d;color:#f0a5a5}
+  .keyrow{display:flex;gap:8px;margin-top:8px}
+  .keyrow input{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:12px}
+  .keyrow button{flex:none;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--dim);font:inherit;font-size:12px;cursor:pointer}
+  .duel{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+  .duel figure{margin:0}
+  .duel .frame{height:220px;border-radius:11px;overflow:hidden;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:20px;font-weight:600}
+  .duel img{width:100%;height:100%;object-fit:cover}
+  .duel figcaption{font-size:11.5px;color:var(--dim);padding:6px 2px}
+  .duel button{width:100%;padding:9px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;font-size:12px;cursor:pointer}
+  .duel button:hover{border-color:var(--blue);color:#fff;background:var(--blue)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>The measuring stick</h1>
-  <p class="sub">Upload a photo, read off the numbers, get ranked against measured pornstars. Nothing is uploaded — the file is read locally by your browser.</p>
+  <p class="sub">Upload a photo, let the vision model read it, get ranked against measured pornstars. The file is read locally and only leaves your machine if you press analyse.</p>
 
   <div class="grid">
     <div>
@@ -81,6 +97,7 @@
         <span id="dropText">Tap or drop a photo<small>jpg · png · heic · webp</small></span>
       </label>
       <input id="file" class="sr" type="file" accept="image/*">
+      <button class="btn primary" id="analyse" disabled>Analyse photo</button>
       <button class="btn" id="clear">Clear photo</button>
     </div>
     <div>
@@ -94,6 +111,8 @@
     </div>
   </div>
 
+  <div id="analysis"></div>
+
   <div class="verdict">
     <h2 id="vTitle"></h2>
     <p id="vDesc"></p>
@@ -103,11 +122,21 @@
     </div>
   </div>
 
+  <h3>No API key? Rank it by eye instead</h3>
+  <div id="gauntlet"></div>
+
   <h3>Closest matched pros</h3>
   <div class="cards" id="cards"></div>
 
   <h3>Full ladder — where you land</h3>
   <div class="ladder" id="ladder"></div>
+
+  <h3>Vision model access</h3>
+  <div class="keyrow">
+    <input id="key" type="password" placeholder="Venice API key — stored in this browser only">
+    <button id="saveKey">Save</button>
+  </div>
+  <div class="note">Get a key at <a href="https://venice.ai/settings/api" style="color:var(--dim)">venice.ai/settings/api</a>. It is stored in localStorage and sent only to <code>api.venice.ai</code>. For a public site that's the right model: every visitor brings their own key, yours is never exposed.</div>
 
   <footer>
     Length is the primary rank; girth is shown where published and shifts the verdict copy.
@@ -139,8 +168,11 @@ const STARS = [
 ];
 const SORTED = [...STARS].sort((a,b)=>b.l-a.l);
 const initials = n => n.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+const API = "https://api.venice.ai/api/v1/chat/completions";
+const MODEL = "qwen3-vl-235b-a22b";
+const DROP_HTML = `<span id="dropText">Tap or drop a photo<small>jpg · png · heic · webp</small></span>`;
 
-const state = { url:null, len:7, girth:5.5, girthOn:true };
+const state = { url:null, file:null, len:7, girth:5.5, girthOn:true };
 try {
   const saved = JSON.parse(localStorage.getItem("stick") || "{}");
   if (typeof saved.len === "number") state.len = saved.len;
@@ -167,6 +199,7 @@ function render(){
   document.getElementById("beat").textContent = SORTED.filter(s => s.l > state.len).length + "/" + STARS.length;
   document.getElementById("lenOut").textContent = state.len.toFixed(1) + " in";
   document.getElementById("girthOut").textContent = state.girth.toFixed(1) + " in";
+  document.getElementById("analyse").disabled = !state.file;
 
   const closest = [...SORTED].sort((a,b)=>Math.abs(a.l-state.len)-Math.abs(b.l-state.len)).slice(0,3);
   document.getElementById("cards").innerHTML = closest.map(s => `
@@ -188,15 +221,14 @@ function save(){
   try { localStorage.setItem("stick", JSON.stringify(state)); } catch {}
 }
 
+/* ---------- upload ---------- */
 const drop = document.getElementById("drop");
 const fileInput = document.getElementById("file");
-const DROP_HTML = `<span id="dropText">Tap or drop a photo<small>jpg · png · heic · webp</small></span>`;
 
 fileInput.addEventListener("change", e => {
   const f = e.target.files[0];
   if (f) load(f);
 });
-
 ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => {
   e.preventDefault(); drop.classList.add("over");
 }));
@@ -210,21 +242,184 @@ drop.addEventListener("drop", e => {
 
 function load(f){
   if (state.url) URL.revokeObjectURL(state.url);
+  state.file = f;
   state.url = URL.createObjectURL(f);
   drop.innerHTML = `<img src="${state.url}" alt="your photo">`;
   const img = drop.querySelector("img");
   img.onerror = () => {
     drop.innerHTML = `<span>${f.name}<small>preview unavailable — screenshot it instead</small></span>`;
   };
+  document.getElementById("analysis").innerHTML = "";
+  render();
 }
 
 document.getElementById("clear").addEventListener("click", () => {
   if (state.url) URL.revokeObjectURL(state.url);
-  state.url = null;
+  state.url = null; state.file = null;
   fileInput.value = "";
   drop.innerHTML = DROP_HTML;
+  document.getElementById("analysis").innerHTML = "";
+  document.getElementById("gauntlet").innerHTML = "";
+  render();
 });
 
+/* ---------- analyse ---------- */
+const analysisEl = document.getElementById("analysis");
+
+function note(msg, err){
+  analysisEl.innerHTML = `<div class="note${err ? " err" : ""}">${msg}</div>`;
+}
+
+function toDataURL(file, max = 1024){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s);
+      c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+const PROMPT = `You are estimating the size of an erect penis in a photo, for comparison against measured adult performers.
+Return ONLY minified JSON, no prose, no code fences:
+{"length_in": number, "girth_in": number, "confidence": "low"|"medium"|"high", "note": string}
+
+Rules:
+- Assume a normal adult erection shot from a fairly standard angle and distance.
+- If a ruler, tape, or a credit card (85.6mm wide) is visible, use it to calibrate and raise confidence.
+- If the framing is foreshortened, cropped, or the angle is extreme, lower confidence and say why in note.
+- Clamp length to 4.0-10.5 and girth to 4.0-7.5.
+- note: one sentence, max 20 words, on what in the image drove the estimate.
+- Be willing to estimate low. Most photos flatter.`;
+
+document.getElementById("analyse").addEventListener("click", async () => {
+  const key = localStorage.getItem("veniceKey");
+  if (!key) { note("No API key saved — add one in the section at the bottom, or use the by-eye mode below."); return; }
+  if (!state.file) return;
+
+  const btn = document.getElementById("analyse");
+  btn.disabled = true;
+  btn.textContent = "Reading the photo…";
+  note("Sending to the vision model…");
+
+  try {
+    const dataUrl = await toDataURL(state.file);
+    const res = await fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [{
+          role: "user",
+          content: [
+            { type: "text", text: PROMPT },
+            { type: "image_url", image_url: { url: dataUrl } }
+          ]
+        }]
+      })
+    });
+
+    if (res.status === 401) throw new Error("401 — key rejected. Check it and save again.");
+    if (res.status === 402) throw new Error("402 — out of credits on that key.");
+    if (!res.ok) throw new Error(res.status + " — " + (await res.text()).slice(0, 160));
+
+    const data = await res.json();
+    const raw = (data.choices?.[0]?.message?.content || "").replace(/```json|```/g, "").trim();
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error("Model returned no JSON: " + raw.slice(0, 120));
+
+    const out = JSON.parse(m[0]);
+    const len = Math.min(10.5, Math.max(4, +out.length_in));
+    const gir = Math.min(7.5, Math.max(4, +out.girth_in));
+    if (!isFinite(len)) throw new Error("Unparseable length in response.");
+
+    state.len = Math.round(len * 10) / 10;
+    state.girth = Math.round(gir * 10) / 10;
+    state.girthOn = true;
+    document.getElementById("len").value = state.len;
+    document.getElementById("girth").value = state.girth;
+    document.getElementById("girth").disabled = false;
+    document.getElementById("gOn").checked = true;
+    save();
+    render();
+
+    note(`Estimate: <b style="color:var(--fg)">${state.len.toFixed(1)}" × ${state.girth.toFixed(1)}"</b> — confidence ${out.confidence || "unknown"}. ${out.note || ""}<br>Sliders are still live; nudge them if the read looks off.`);
+  } catch (err) {
+    const msg = String(err.message || err);
+    note(/Failed to fetch|NetworkError/i.test(msg)
+      ? "Couldn't reach the API. Usually a blocked request or a dead connection — confirm the key and try again."
+      : msg, true);
+  } finally {
+    btn.textContent = "Analyse photo";
+    btn.disabled = !state.file;
+  }
+});
+
+/* ---------- gauntlet ---------- */
+const g = { active:false, round:0, est:7, ref:null };
+const gEl = document.getElementById("gauntlet");
+const ROUNDS = 7;
+
+function gauntletIdle(){
+  gEl.innerHTML = `<div class="note">Seven head-to-heads against real performers. No key, no upload required beyond your photo. <button class="btn" style="width:auto;display:inline-block;margin:8px 0 0;padding:7px 14px;" id="gStart">Start gauntlet</button></div>`;
+  document.getElementById("gStart").addEventListener("click", () => {
+    if (!state.url) { note("Upload a photo first."); return; }
+    g.active = true; g.round = 0; g.est = state.len;
+    nextRound();
+  });
+}
+
+function nextRound(){
+  if (g.round >= ROUNDS) return endGauntlet();
+  g.round++;
+  const pool = [...SORTED].sort((a,b)=>Math.abs(a.l-g.est)-Math.abs(b.l-g.est)).slice(0,6);
+  g.ref = pool[Math.floor(Math.random()*pool.length)];
+  gEl.innerHTML = `
+    <div style="font-size:12px;color:var(--dim);margin-bottom:2px;">Round ${g.round} of ${ROUNDS} — which is bigger?</div>
+    <div class="duel">
+      <figure>
+        <div class="frame"><img src="${state.url}" alt="yours"></div>
+        <figcaption>Yours</figcaption>
+        <button data-pick="mine">Mine wins</button>
+      </figure>
+      <figure>
+        <div class="frame">${initials(g.ref.n)}<img src="${g.ref.img}" alt="${g.ref.n}" onerror="this.remove()"></div>
+        <figcaption>${g.ref.n} · ${g.ref.l}&quot;</figcaption>
+        <button data-pick="theirs">Theirs wins</button>
+      </figure>
+    </div>`;
+  gEl.querySelectorAll("[data-pick]").forEach(b => {
+    b.addEventListener("click", () => pick(b.dataset.pick === "mine"));
+  });
+}
+
+function pick(mine){
+  const d = Math.abs(g.ref.l - g.est) || 0.3;
+  g.est = mine ? g.est - d * 0.55 : g.est + d * 0.55;
+  g.est = Math.max(4, Math.min(10.5, g.est));
+  if (g.round >= ROUNDS) endGauntlet(); else nextRound();
+}
+
+function endGauntlet(){
+  g.active = false;
+  state.len = Math.round(g.est * 10) / 10;
+  document.getElementById("len").value = state.len;
+  save();
+  render();
+  const [t] = verdict(state.len);
+  gEl.innerHTML = `<div class="note">Gauntlet done — placed at <b style="color:var(--fg)">${state.len.toFixed(1)}"</b>, ${t.toLowerCase()}. Sliders updated. <button class="btn" style="width:auto;display:inline-block;margin:8px 0 0;padding:7px 14px;" id="gAgain">Run again</button></div>`;
+  document.getElementById("gAgain").addEventListener("click", gauntletIdle);
+}
+
+/* ---------- sliders + key ---------- */
 const lenEl = document.getElementById("len");
 const girthEl = document.getElementById("girth");
 const gOnEl = document.getElementById("gOn");
@@ -241,6 +436,15 @@ gOnEl.addEventListener("change", e => {
   save();
 });
 
+const keyEl = document.getElementById("key");
+keyEl.value = localStorage.getItem("veniceKey") || "";
+document.getElementById("saveKey").addEventListener("click", () => {
+  const v = keyEl.value.trim();
+  if (v) { localStorage.setItem("veniceKey", v); note("Key saved."); }
+  else { localStorage.removeItem("veniceKey"); note("Key removed."); }
+});
+
+gauntletIdle();
 render();
 </script>
 </body>
