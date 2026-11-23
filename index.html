@@ -8,7 +8,7 @@
 <style>
   :root{
     --bg:#0f1216; --panel:#171c23; --line:#252c36; --fg:#e8edf3;
-    --dim:#8b97a6; --faint:#5c6675; --blue:#3b82f6; --teal:#14b8a6; --hi:#1a2430;
+    --dim:#8b97a6; --faint:#5c6675; --blue:#3b82f6; --hi:#1a2430;
   }
   *{box-sizing:border-box}
   body{
@@ -22,6 +22,7 @@
   .sub a{color:var(--faint)}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
   @media(max-width:620px){.grid{grid-template-columns:1fr}}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   .drop{
     border:1px dashed var(--line);border-radius:14px;height:280px;background:var(--panel);
     display:flex;align-items:center;justify-content:center;text-align:center;
@@ -76,10 +77,10 @@
 
   <div class="grid">
     <div>
-      <div class="drop" id="drop">
+      <label class="drop" id="drop" for="file">
         <span id="dropText">Tap or drop a photo<small>jpg · png · heic · webp</small></span>
-      </div>
-      <input id="file" type="file" accept="image/*" hidden>
+      </label>
+      <input id="file" class="sr" type="file" accept="image/*">
       <button class="btn" id="clear">Clear photo</button>
     </div>
     <div>
@@ -122,4 +123,125 @@ const STARS = [
   {n:"Eduardo Picasso", l:10.5, img:"https://thelordofporn.com/wp-content/uploads/2025/03/Julio-Gomez-monster-cock2.jpeg"},
   {n:"Rick Dotadão", l:9.9, img:"https://cdn.blacked.com/scene/videoimages/100787/mainLandscape/1538731174587/blacked-brake-is-back-2_1920x1080.jpeg"},
   {n:"John Holmes", l:11, img:"https://r2.cumm.co.uk/2024/03/celebrity-cock-john-holmes-vintage.jpg"},
-  {n:"Julio Gomez", l:9.7, g:6.6, img:"https://thelordofporn.com/wp-content/uploads/2025/03/Julio-G
+  {n:"Julio Gomez", l:9.7, g:6.6, img:"https://thelordofporn.com/wp-content/uploads/2025/03/Julio-Gomez-monster-cock2.jpeg"},
+  {n:"Mandingo", l:9, g:7, img:"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Mandingo_Porn_Actor.jpg/250px-Mandingo_Porn_Actor.jpg"},
+  {n:"Lexington Steele", l:8.4, g:6.7, img:"https://upload.wikimedia.org/wikipedia/commons/b/b6/Lexington_Steele_2014.jpg"},
+  {n:"Danny D", l:8.5, g:5.8, img:"https://upload.wikimedia.org/wikipedia/commons/8/8f/Danny_Dong_%28cropped%29.jpg"},
+  {n:"Peter North", l:8.5, g:6.5, img:"https://upload.wikimedia.org/wikipedia/commons/7/7a/Peter_North_2010.jpg"},
+  {n:"Ron Jeremy", l:8.5, g:6.5, img:"https://static.time.com/v3/assets/bltea6093859af6183b/blt414cef5017a9a64a/698a4ae1cabb1d21fce52f19/360_ron_jeremy_0825.jpg"},
+  {n:"Dredd", l:8.3, g:6.6, img:"https://m.media-amazon.com/images/M/MV5BNTYzZDI0ZDEtZGFhYi00OWY4LTliNTAtMzU4YTExOWUxMWFhXkEyXkFqcGc@._V1_.jpg"},
+  {n:"Shane Diesel", l:8.1, g:6.5, img:"https://m.media-amazon.com/images/M/MV5BNTViOGM2NTctNzE2ZC00NDYxLWE4ZTEtZjBkODViMGRlMWZjXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg"},
+  {n:"Brickzilla", l:8, g:6.8, img:"https://hussiepass.com/content//contentthumbs/17/02/1702-set-3x.jpg"},
+  {n:"Nacho Vidal", l:7, img:"https://upload.wikimedia.org/wikipedia/commons/6/67/Nacho_Vidal_%28cropped%29.jpg"},
+  {n:"Johnny Sins", l:6.9, g:5.3, img:"https://upload.wikimedia.org/wikipedia/commons/8/8f/Danny_Dong_%28cropped%29.jpg"},
+  {n:"Rocco Siffredi", l:6.9, img:"https://x.jjj.cam/pics/roccosiffredi/roccosiffredi-model/unexpected-big-cock-document/roccosiffredi-model-13.jpg"},
+  {n:"Manuel Ferrara", l:6.4, img:"https://upload.wikimedia.org/wikipedia/commons/7/7a/Peter_North_2010.jpg"}
+];
+const SORTED = [...STARS].sort((a,b)=>b.l-a.l);
+const initials = n => n.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+
+const state = { url:null, len:7, girth:5.5, girthOn:true };
+try {
+  const saved = JSON.parse(localStorage.getItem("stick") || "{}");
+  if (typeof saved.len === "number") state.len = saved.len;
+  if (typeof saved.girth === "number") state.girth = saved.girth;
+  if (typeof saved.girthOn === "boolean") state.girthOn = saved.girthOn;
+} catch {}
+
+function verdict(l){
+  if (l >= 9.5) return ["Freak of nature","Top 0.5% of porn — the Bam / Picasso / Holmes tier. Freight train territory."];
+  if (l >= 8.5) return ["Pornstar class","Roughly the top 1%. You sit with Mandingo, Danny D, Lexington Steele."];
+  if (l >= 7.5) return ["Well above average","Top 5% of performers. Long, dominant, hard to argue with."];
+  if (l >= 6.5) return ["Solid pro","Above the porn average. More than enough to run a scene."];
+  if (l >= 5.5) return ["Average+","Around the male average (5 in). Respectable everyday carry."];
+  if (l >= 4.5) return ["Average","Right at the national mean. Nothing to apologise for."];
+  return ["Compact","Below average. Confidence and technique carry the load."];
+}
+const percentile = l => Math.max(1, Math.round(100 * (1 - (l - 4) / 8.5)));
+
+function render(){
+  const [title, desc] = verdict(state.len);
+  document.getElementById("vTitle").textContent = title;
+  document.getElementById("vDesc").textContent = desc;
+  document.getElementById("pct").textContent = percentile(state.len) + "th";
+  document.getElementById("beat").textContent = SORTED.filter(s => s.l > state.len).length + "/" + STARS.length;
+  document.getElementById("lenOut").textContent = state.len.toFixed(1) + " in";
+  document.getElementById("girthOut").textContent = state.girth.toFixed(1) + " in";
+
+  const closest = [...SORTED].sort((a,b)=>Math.abs(a.l-state.len)-Math.abs(b.l-state.len)).slice(0,3);
+  document.getElementById("cards").innerHTML = closest.map(s => `
+    <div class="card">
+      <div class="ph">${initials(s.n)}<img src="${s.img}" alt="${s.n}" loading="lazy" onerror="this.remove()"></div>
+      <div class="txt"><b>${s.n}</b><span>${s.l}&quot;${s.g ? " · " + s.g + "&quot; girth" : ""}</span></div>
+    </div>`).join("");
+
+  document.getElementById("ladder").innerHTML = SORTED.map(s => `
+    <div class="row ${s.l <= state.len ? "beat" : ""}">
+      <div class="ava">${initials(s.n)}<img src="${s.img}" alt="" loading="lazy" onerror="this.remove()"></div>
+      <div class="name">${s.n}</div>
+      <div class="bar"><i style="width:${(s.l / 11) * 100}%"></i></div>
+      <div class="num">${s.l}&quot;${s.g ? " / " + s.g + "&quot;" : ""}</div>
+    </div>`).join("");
+}
+
+function save(){
+  try { localStorage.setItem("stick", JSON.stringify(state)); } catch {}
+}
+
+const drop = document.getElementById("drop");
+const fileInput = document.getElementById("file");
+const DROP_HTML = `<span id="dropText">Tap or drop a photo<small>jpg · png · heic · webp</small></span>`;
+
+fileInput.addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (f) load(f);
+});
+
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault(); drop.classList.add("over");
+}));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault(); drop.classList.remove("over");
+}));
+drop.addEventListener("drop", e => {
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith("image/")) load(f);
+});
+
+function load(f){
+  if (state.url) URL.revokeObjectURL(state.url);
+  state.url = URL.createObjectURL(f);
+  drop.innerHTML = `<img src="${state.url}" alt="your photo">`;
+  const img = drop.querySelector("img");
+  img.onerror = () => {
+    drop.innerHTML = `<span>${f.name}<small>preview unavailable — screenshot it instead</small></span>`;
+  };
+}
+
+document.getElementById("clear").addEventListener("click", () => {
+  if (state.url) URL.revokeObjectURL(state.url);
+  state.url = null;
+  fileInput.value = "";
+  drop.innerHTML = DROP_HTML;
+});
+
+const lenEl = document.getElementById("len");
+const girthEl = document.getElementById("girth");
+const gOnEl = document.getElementById("gOn");
+lenEl.value = state.len;
+girthEl.value = state.girth;
+gOnEl.checked = state.girthOn;
+girthEl.disabled = !state.girthOn;
+
+lenEl.addEventListener("input", e => { state.len = +e.target.value; render(); save(); });
+girthEl.addEventListener("input", e => { state.girth = +e.target.value; render(); save(); });
+gOnEl.addEventListener("change", e => {
+  state.girthOn = e.target.checked;
+  girthEl.disabled = !state.girthOn;
+  save();
+});
+
+render();
+</script>
+</body>
+</html>
