@@ -68,6 +68,16 @@
   .card .txt em{font-size:10.5px;color:var(--faint);font-style:normal;display:block;margin-top:3px}
   .match{position:absolute;top:6px;right:6px;padding:2px 7px;border-radius:20px;background:#0f1216cc;border:1px solid var(--line);font-size:10px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}
   .match.hi{color:#fff;background:var(--blue);border-color:var(--blue)}
+  .searchrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  @media(max-width:520px){.searchrow{grid-template-columns:1fr 1fr}}
+  .searchrow a,.searchrow button{
+    display:flex;align-items:center;justify-content:center;padding:9px;border-radius:9px;
+    border:1px solid var(--line);background:transparent;color:var(--dim);font:inherit;
+    font-size:12px;cursor:pointer;text-decoration:none;
+  }
+  .searchrow a:hover,.searchrow button:hover{border-color:var(--blue);color:#fff;background:var(--blue)}
+  .qrow{display:flex;gap:8px;margin-top:8px}
+  .qrow input{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:12px}
   .ladder{border-top:1px solid var(--line)}
   .row{display:flex;align-items:center;gap:11px;padding:7px 6px;border-bottom:1px solid #1b212a}
   .row.beat{background:var(--hi)}
@@ -103,7 +113,7 @@
 <body>
 <div class="wrap">
   <h1>The measuring stick</h1>
-  <p class="sub">Upload a photo, let a vision model read it, get ranked against measured pornstars — and against close-ups that actually look like yours. The file is read locally and only leaves your machine if you press analyse.</p>
+  <p class="sub">Upload a photo, let a vision model read it, get ranked against measured pornstars — and search for close-ups that look like yours. The file is read locally and only leaves your machine if you press analyse.</p>
 
   <div class="grid">
     <div>
@@ -165,6 +175,14 @@
   <h3>No API key? Rank it by eye instead</h3>
   <div id="gauntlet"></div>
 
+  <h3>Search for it</h3>
+  <div class="qrow">
+    <input id="q" placeholder="signature query">
+    <button class="btn" id="qCopy" style="width:auto;margin:0;padding:8px 14px">Copy</button>
+  </div>
+  <label class="girthlabel" style="margin-top:10px"><input id="qv" type="checkbox"> Video terms</label>
+  <div class="searchrow" id="searchrow"></div>
+
   <h3>Close-ups that look like yours</h3>
   <div class="cards" id="looks"></div>
 
@@ -189,7 +207,7 @@
   <footer>
     Length is the primary rank; girth shifts the verdict copy and percentile.
     The model reports the apparent span in the frame, so a top-down or POV shot is corrected by the shaft's angle to the lens, and a credit card or ruler in shot is used to solve the length outright.
-    The close-up panel scores a visual signature — glans shape, shaft thickness, tone split, sulcus depth, cut and curve — so it compares against cocks that look like yours rather than numerically close ones. It is a curated set, not image similarity; add your own URLs to CLOSEUPS to widen it.
+    The close-up panel scores a visual signature — glans shape, shaft thickness, tone split, sulcus depth, cut and curve — and the search section turns the same signature into queries. The panel is a curated set, not image similarity; add your own URLs to CLOSEUPS to widen it.
     Measurements are disputed across sources — reference, not gospel.
     Three performers had no distinct reference shot and show initials instead of a wrong cock.
     Data: <a href="https://nichepornsites.com/cock-sizes-of-famous-pornstars/" style="color:var(--faint)">nichepornsites, Nov 2026</a>.
@@ -221,15 +239,15 @@ const STARS = [
 /* curated close-up reference set — tight framing, tagged on visual signature */
 const CLOSEUPS = [
   {p:"Danny D", img:"https://static-ca-cdn.eporner.com/gallery/kf/Gx/EMsutXfGxkf/38193976-1000296605_296x1000.jpg",
-   gl:"wide_flare", sh:"thick", ts:"dark_shaft_pink_head", su:"deep", c:"cut", v:"up", l:8.5},
+   gl:"wide_flare", sh:"thick", ts:"dark_shaft_pink_head", su:"deep", c:"cut", v:"up"},
   {p:"Danny D (clip)", img:"https://egl.phncdn.com/gif/51261071.gif?validfrom=1762923600&validto=4891363200&hash=FY00C3mAV7hmbxyLN9bQnHw4KZY%3D",
-   gl:"wide_flare", sh:"thick", ts:"dark_shaft_pink_head", su:"deep", c:"cut", v:"up", l:8.5},
+   gl:"wide_flare", sh:"thick", ts:"dark_shaft_pink_head", su:"deep", c:"cut", v:"up"},
   {p:"Peter North", img:"http://porncorporation.com/wp-content/uploads/2012/11/tasha_reign_blowjob_peter_north_pov_close_up.jpg",
-   gl:"wide_flare", sh:"thick", ts:"even", su:"deep", c:"cut", v:"straight", l:8.5},
+   gl:"wide_flare", sh:"thick", ts:"even", su:"deep", c:"cut", v:"straight"},
   {p:"Unnamed (thick POV)", img:"https://ei.phncdn.com/videos/202308/20/437792061/original/(m=qZK-KUYbeaSaaTbaAaaaa)(mh=qBcGqa1QHISetql6)0.jpg",
-   gl:"bulbous", sh:"thick", ts:"even", su:"deep", c:"uncut", v:"straight", l:0},
+   gl:"bulbous", sh:"thick", ts:"even", su:"deep", c:"uncut", v:"straight"},
   {p:"Johnny Sins", img:"https://cumception.com/wp-content/upload/2024/04/johnny_sins_pen-933.jpg",
-   gl:"round", sh:"medium", ts:"even", su:"shallow", c:"cut", v:"straight", l:6.9}
+   gl:"round", sh:"medium", ts:"even", su:"shallow", c:"cut", v:"straight"}
 ];
 
 const SORTED = [...STARS].sort((a,b)=>b.l-a.l);
@@ -353,6 +371,33 @@ function recalc(){
   render();
 }
 
+function buildQuery(){
+  const parts = [];
+  parts.push(state.sh === "thick" ? "thick" : state.sh === "slim" ? "slim" : "average");
+  parts.push(state.c);
+  parts.push("cock");
+  parts.push(state.gl.replace(/_/g, " ") + " glans");
+  if (state.su === "deep") parts.push("prominent corona");
+  if (state.h !== "natural") parts.push(state.h);
+  if (state.v !== "straight") parts.push(state.v + " curve");
+  parts.push(document.getElementById("qv") && document.getElementById("qv").checked ? "video POV" : "close up");
+  return parts.filter(Boolean).join(" ");
+}
+const ENGINES = [
+  {t:"Google Images", u:q => "https://www.google.com/search?tbm=isch&q=" + q},
+  {t:"Bing Images", u:q => "https://www.bing.com/images/search?q=" + q},
+  {t:"Pornhub", u:q => "https://www.pornhub.com/video/search?search=" + q},
+  {t:"Eporner", u:q => "https://www.eporner.com/search/" + q},
+  {t:"Xvideos", u:q => "https://www.xvideos.com/?k=" + q},
+  {t:"Reddit", u:q => "https://www.reddit.com/r/massivecock/search/?q=" + q}
+];
+function paintSearch(){
+  const q = encodeURIComponent((document.getElementById("q").value || "").trim());
+  document.getElementById("searchrow").innerHTML = ENGINES.map(e =>
+    `<a href="${e.u(q)}" target="_blank" rel="noopener">${e.t}</a>`
+  ).join("");
+}
+
 function render(){
   const [title, desc] = verdict(state.len, state.girth);
   document.getElementById("vTitle").textContent = title;
@@ -373,6 +418,10 @@ function render(){
       (cv ? ` · calibration <b style="color:var(--fg)">${cv.toFixed(1)}"</b>` : ` · no card or ruler found`);
   }
 
+  const qEl = document.getElementById("q");
+  if (document.activeElement !== qEl) qEl.value = buildQuery();
+  paintSearch();
+
   document.getElementById("looks").innerHTML = [...CLOSEUPS]
     .map(x => ({x, s: sigScore(x)}))
     .sort((a,b) => b.s - a.s)
@@ -381,7 +430,7 @@ function render(){
       return `
       <div class="card">
         <div class="ph">${initials(x.p)}<span class="match ${pct >= 75 ? "hi" : ""}">${pct}%</span>${x.img ? `<img src="${x.img}" alt="${x.p}" ${R} loading="lazy" onerror="this.remove()">` : ""}</div>
-        <div class="txt"><b>${x.p}</b><span>${x.gl.replace("_"," ")} · ${x.sh}</span><em>${sigReasons(x)}</em></div>
+        <div class="txt"><b>${x.p}</b><span>${x.gl.replace(/_/g," ")} · ${x.sh}</span><em>${sigReasons(x)}</em></div>
       </div>`;
     }).join("");
 
@@ -644,7 +693,7 @@ document.getElementById("analyse").addEventListener("click", async () => {
 
     const cv = calibValue();
     const shown = Math.min(10.5, (cv || state.rawLen) * state.corr);
-    note(`Frame reads <b style="color:var(--fg)">${state.rawLen.toFixed(1)}"</b> of apparent span at ~${Math.round(state.axisDeg)}° to the lens — ${SHOT_LABEL[out.shot] || "unknown angle"}.${cv ? ` Card calibration gives <b style="color:var(--fg)">${cv.toFixed(1)}"</b>.` : ""} Suggested correction ${state.corr.toFixed(2)}× → <b style="color:var(--fg)">${shown.toFixed(1)}"</b>${state.lock ? " (length locked)" : ""}. Signature: ${state.gl.replace("_"," ")}, ${state.sh}, ${state.su} sulcus. Confidence ${out.confidence || "unknown"}, via ${used}. ${out.note || ""}`);
+    note(`Frame reads <b style="color:var(--fg)">${state.rawLen.toFixed(1)}"</b> of apparent span at ~${Math.round(state.axisDeg)}° to the lens — ${SHOT_LABEL[out.shot] || "unknown angle"}.${cv ? ` Card calibration gives <b style="color:var(--fg)">${cv.toFixed(1)}"</b>.` : ""} Suggested correction ${state.corr.toFixed(2)}× → <b style="color:var(--fg)">${shown.toFixed(1)}"</b>${state.lock ? " (length locked)" : ""}. Signature: ${state.gl.replace(/_/g," ")}, ${state.sh}, ${state.su} sulcus. Confidence ${out.confidence || "unknown"}, via ${used}. ${out.note || ""}`);
   } catch (err) {
     const msg = String(err && err.message || err);
     note(/Failed to fetch|NetworkError|Load failed/i.test(msg)
@@ -714,7 +763,7 @@ function endGauntlet(){
   document.getElementById("gAgain").addEventListener("click", gauntletIdle);
 }
 
-/* ---------- sliders, lock, reference, key ---------- */
+/* ---------- sliders, lock, reference, search, key ---------- */
 const lenEl = document.getElementById("len");
 const girthEl = document.getElementById("girth");
 const gOnEl = document.getElementById("gOn");
@@ -748,6 +797,17 @@ lockEl.addEventListener("change", e => {
 refEl.addEventListener("change", e => {
   state.refType = e.target.value === "auto" ? state.refDetected : e.target.value;
   recalc();
+});
+
+document.getElementById("q").addEventListener("input", paintSearch);
+document.getElementById("qv").addEventListener("change", () => render());
+document.getElementById("qCopy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(document.getElementById("q").value);
+    note("Query copied — paste it into any site, app or forum search.");
+  } catch {
+    note("Copy blocked; select the query and copy manually.", true);
+  }
 });
 
 const keyEl = document.getElementById("key");
