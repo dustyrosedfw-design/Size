@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The measuring stick</title>
-<meta name="description" content="Rate your dick against measured male pornstars.">
+<meta name="description" content="Rate your dick against measured male pornstars and find close-ups that look like yours.">
 <style>
   :root{
     --bg:#0f1216; --panel:#171c23; --line:#252c36; --fg:#e8edf3;
@@ -73,11 +73,18 @@
   .searchrow a,.searchrow button{
     display:flex;align-items:center;justify-content:center;padding:9px;border-radius:9px;
     border:1px solid var(--line);background:transparent;color:var(--dim);font:inherit;
-    font-size:12px;cursor:pointer;text-decoration:none;
+    font-size:12px;cursor:pointer;text-decoration:none;text-align:center;
   }
   .searchrow a:hover,.searchrow button:hover{border-color:var(--blue);color:#fff;background:var(--blue)}
   .qrow{display:flex;gap:8px;margin-top:8px}
   .qrow input{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:12px}
+  .qset{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:9px 10px;margin-bottom:8px}
+  .qset .qh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+  .qset .qh span{font-size:10.5px;color:var(--faint);text-transform:lowercase;flex:none}
+  .qset .qt{font-size:11.5px;color:var(--fg);line-height:1.45;word-break:break-word}
+  .qlinks{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+  .qlinks a{font-size:10.5px;padding:4px 8px;border-radius:6px;border:1px solid var(--line);color:var(--dim);text-decoration:none}
+  .qlinks a:hover{border-color:var(--blue);color:#fff;background:var(--blue)}
   .ladder{border-top:1px solid var(--line)}
   .row{display:flex;align-items:center;gap:11px;padding:7px 6px;border-bottom:1px solid #1b212a}
   .row.beat{background:var(--hi)}
@@ -113,7 +120,7 @@
 <body>
 <div class="wrap">
   <h1>The measuring stick</h1>
-  <p class="sub">Upload a photo, let a vision model read it, get ranked against measured pornstars — and search for close-ups that look like yours. The file is read locally and only leaves your machine if you press analyse.</p>
+  <p class="sub">Upload a photo, let a vision model read it, get ranked against measured pornstars — and hunt down close-ups that look like yours. The file is read locally and only leaves your machine if you press analyse.</p>
 
   <div class="grid">
     <div>
@@ -175,13 +182,30 @@
   <h3>No API key? Rank it by eye instead</h3>
   <div id="gauntlet"></div>
 
-  <h3>Search for it</h3>
+  <h3>Reverse image search — the only true visual match</h3>
+  <div class="note" style="margin-top:0">Save a copy, then drag it into one of these. They match on pixels, not words, so they beat every keyword query below. Google Lens and Yandex are the only two worth using for this.</div>
+  <div class="searchrow">
+    <button id="savePhoto">Save a copy</button>
+    <a href="https://lens.google.com/" target="_blank" rel="noopener">Google Lens</a>
+    <a href="https://yandex.com/images/" target="_blank" rel="noopener">Yandex Images</a>
+    <a href="https://www.bing.com/visualsearch" target="_blank" rel="noopener">Bing visual</a>
+    <a href="https://tineye.com/" target="_blank" rel="noopener">TinEye</a>
+    <a href="https://www.google.com/search?tbm=isch" target="_blank" rel="noopener">Google Images</a>
+  </div>
+
+  <h3>Query pack — built from your signature</h3>
   <div class="qrow">
     <input id="q" placeholder="signature query">
     <button class="btn" id="qCopy" style="width:auto;margin:0;padding:8px 14px">Copy</button>
   </div>
   <label class="girthlabel" style="margin-top:10px"><input id="qv" type="checkbox"> Video terms</label>
-  <div class="searchrow" id="searchrow"></div>
+  <div id="pack" style="margin-top:8px"></div>
+  <button class="btn" id="openAll">Open every query</button>
+
+  <h3>Lookalike performers — model pass</h3>
+  <div class="note" style="margin-top:0">Sends your photo and asks which real performers have the closest cock to it on glans, thickness, tone split, sulcus and curve. Names are leads, not gospel — verify against the shots.</div>
+  <button class="btn" id="findLookalikes">Ask for lookalikes</button>
+  <div id="lookalikes" style="margin-top:10px"></div>
 
   <h3>Close-ups that look like yours</h3>
   <div class="cards" id="looks"></div>
@@ -205,11 +229,10 @@
   <div class="note">Get a key at <a href="https://venice.ai/settings/api" style="color:var(--dim)">venice.ai/settings/api</a>. Stored in localStorage, sent only to <code>api.venice.ai</code>. Uncensored vision models are listed first; if one fails the app drops to the next automatically.</div>
 
   <footer>
-    Length is the primary rank; girth shifts the verdict copy and percentile.
-    The model reports the apparent span in the frame, so a top-down or POV shot is corrected by the shaft's angle to the lens, and a credit card or ruler in shot is used to solve the length outright.
-    The close-up panel scores a visual signature — glans shape, shaft thickness, tone split, sulcus depth, cut and curve — and the search section turns the same signature into queries. The panel is a curated set, not image similarity; add your own URLs to CLOSEUPS to widen it.
+    Reverse image search is the accurate path; the query pack is the fallback for when you want browsing rather than a match.
+    Length is corrected for the shaft's angle to the lens, with card or ruler calibration where present.
+    The close-up panel scores a visual signature — glans, thickness, tone split, sulcus, cut, curve — against a curated set; add your own URLs to CLOSEUPS to widen it.
     Measurements are disputed across sources — reference, not gospel.
-    Three performers had no distinct reference shot and show initials instead of a wrong cock.
     Data: <a href="https://nichepornsites.com/cock-sizes-of-famous-pornstars/" style="color:var(--faint)">nichepornsites, Nov 2026</a>.
   </footer>
 </div>
@@ -236,7 +259,6 @@ const STARS = [
   {n:"Manuel Ferrara", l:6.4, c:"uncut", h:"natural", t:"light", v:"up", img:""}
 ];
 
-/* curated close-up reference set — tight framing, tagged on visual signature */
 const CLOSEUPS = [
   {p:"Danny D", img:"https://static-ca-cdn.eporner.com/gallery/kf/Gx/EMsutXfGxkf/38193976-1000296605_296x1000.jpg",
    gl:"wide_flare", sh:"thick", ts:"dark_shaft_pink_head", su:"deep", c:"cut", v:"up"},
@@ -278,7 +300,7 @@ const state = {
   url:null, file:null, len:7, girth:5.5, girthOn:true,
   c:"cut", h:"trimmed", t:"medium", v:"straight", model:"",
   gl:"wide_flare", sh:"thick", ts:"even", su:"deep",
-  rawLen:0, lock:false, corr:1,
+  rawLen:0, lock:false, corr:1, lookalikes:[],
   axisDeg:0, shotFactor:1, refDetected:"none", refType:"none", refPx:0, shaftPx:0
 };
 try {
@@ -288,6 +310,7 @@ try {
     if (saved[k] !== undefined && saved[k] !== null) state[k] = saved[k];
   });
   if (typeof saved.girthOn === "boolean") state.girthOn = saved.girthOn;
+  if (Array.isArray(saved.lookalikes)) state.lookalikes = saved.lookalikes;
 } catch {}
 
 function verdict(l, gir){
@@ -327,7 +350,6 @@ function ranked(){
   return [...STARS].sort((a,b) => similarity(b) - similarity(a));
 }
 
-/* visual signature scoring — weighted to the features that actually read as "same cock" */
 const SIG_MAX = 12;
 function sigScore(x){
   let s = 0;
@@ -371,31 +393,60 @@ function recalc(){
   render();
 }
 
-function buildQuery(){
-  const parts = [];
-  parts.push(state.sh === "thick" ? "thick" : state.sh === "slim" ? "slim" : "average");
-  parts.push(state.c);
-  parts.push("cock");
-  parts.push(state.gl.replace(/_/g, " ") + " glans");
+/* ---------- query pack ---------- */
+function qCore(){
+  const gl = state.gl.replace(/_/g, " ");
+  const parts = [state.sh === "thick" ? "thick" : state.sh === "slim" ? "slim" : "average", state.c, gl + " glans"];
   if (state.su === "deep") parts.push("prominent corona");
-  if (state.h !== "natural") parts.push(state.h);
-  if (state.v !== "straight") parts.push(state.v + " curve");
-  parts.push(document.getElementById("qv") && document.getElementById("qv").checked ? "video POV" : "close up");
-  return parts.filter(Boolean).join(" ");
+  return parts.join(" ");
+}
+function qHair(){ return state.h === "natural" ? "hairy" : state.h; }
+function qCurve(){ return state.v === "straight" ? "straight" : state.v + " curve"; }
+function qSets(){
+  const core = qCore();
+  return [
+    ["tightest", `${core} ${qHair()} ${qCurve()} close up cock`],
+    ["glans led", `${state.gl.replace(/_/g," ")} glans ${state.c} ${state.sh} cock close up`],
+    ["tube tag style", `${state.sh} ${state.c} ${state.su === "deep" ? "prominent corona" : "smooth glans"} close up`],
+    ["video", `${core} ${qHair()} POV video`],
+    ["bare", `${core} shaved close up`],
+    ["angle", `${core} ${qCurve()} side view`]
+  ];
+}
+function buildQuery(){
+  const tail = document.getElementById("qv") && document.getElementById("qv").checked ? "video POV" : "close up";
+  return `${qCore()} ${qHair()} ${qCurve()} ${tail}`;
 }
 const ENGINES = [
-  {t:"Google Images", u:q => "https://www.google.com/search?tbm=isch&q=" + q},
-  {t:"Bing Images", u:q => "https://www.bing.com/images/search?q=" + q},
+  {t:"Google Img", u:q => "https://www.google.com/search?tbm=isch&q=" + q},
+  {t:"Bing Img", u:q => "https://www.bing.com/images/search?q=" + q},
   {t:"Pornhub", u:q => "https://www.pornhub.com/video/search?search=" + q},
-  {t:"Eporner", u:q => "https://www.eporner.com/search/" + q},
-  {t:"Xvideos", u:q => "https://www.xvideos.com/?k=" + q},
   {t:"Reddit", u:q => "https://www.reddit.com/r/massivecock/search/?q=" + q}
 ];
-function paintSearch(){
-  const q = encodeURIComponent((document.getElementById("q").value || "").trim());
-  document.getElementById("searchrow").innerHTML = ENGINES.map(e =>
-    `<a href="${e.u(q)}" target="_blank" rel="noopener">${e.t}</a>`
-  ).join("");
+function paintPack(){
+  const sets = qSets();
+  document.getElementById("pack").innerHTML = sets.map(([label, text]) => {
+    const q = encodeURIComponent(text);
+    return `<div class="qset">
+      <div class="qh"><div class="qt">${text}</div><span>${label}</span></div>
+      <div class="qlinks">${ENGINES.map(e => `<a href="${e.u(q)}" target="_blank" rel="noopener">${e.t}</a>`).join("")}</div>
+    </div>`;
+  }).join("");
+}
+function paintLookalikes(){
+  const el = document.getElementById("lookalikes");
+  if (!state.lookalikes.length) { el.innerHTML = ""; return; }
+  el.innerHTML = state.lookalikes.map(x => {
+    const q = encodeURIComponent(x.name + " cock close up");
+    return `<div class="qset">
+      <div class="qh"><div class="qt"><b>${x.name}</b> — ${x.why || ""}</div></div>
+      <div class="qlinks">
+        <a href="https://www.pornhub.com/video/search?search=${q}" target="_blank" rel="noopener">Pornhub</a>
+        <a href="https://www.google.com/search?tbm=isch&q=${q}" target="_blank" rel="noopener">Google Img</a>
+        <a href="https://www.eporner.com/search/${q}" target="_blank" rel="noopener">Eporner</a>
+      </div>
+    </div>`;
+  }).join("");
 }
 
 function render(){
@@ -420,7 +471,8 @@ function render(){
 
   const qEl = document.getElementById("q");
   if (document.activeElement !== qEl) qEl.value = buildQuery();
-  paintSearch();
+  paintPack();
+  paintLookalikes();
 
   document.getElementById("looks").innerHTML = [...CLOSEUPS]
     .map(x => ({x, s: sigScore(x)}))
@@ -454,7 +506,6 @@ function save(){
   try { localStorage.setItem("stick", JSON.stringify(state)); } catch {}
 }
 
-/* ---------- attribute controls ---------- */
 const SEGMAP = { c:"segCut", h:"segHair", t:"segTone", v:"segCurve", gl:"segGlans", sh:"segShaft", ts:"segSplit", su:"segSulcus" };
 function buildSegs(){
   Object.entries(SEGMAP).forEach(([key, id]) => {
@@ -478,50 +529,36 @@ function buildSegs(){
 /* ---------- upload ---------- */
 const drop = document.getElementById("drop");
 const fileInput = document.getElementById("file");
-
-fileInput.addEventListener("change", e => {
-  const f = e.target.files[0];
-  if (f) load(f);
-});
-["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => {
-  e.preventDefault(); drop.classList.add("over");
-}));
-["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => {
-  e.preventDefault(); drop.classList.remove("over");
-}));
+fileInput.addEventListener("change", e => { const f = e.target.files[0]; if (f) load(f); });
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => {
   const f = e.dataTransfer.files[0];
   if (f && f.type.startsWith("image/")) load(f);
 });
-
 function load(f){
   if (state.url) URL.revokeObjectURL(state.url);
   state.file = f;
   state.url = URL.createObjectURL(f);
   drop.innerHTML = `<img src="${state.url}" alt="your photo">`;
   const img = drop.querySelector("img");
-  img.onerror = () => {
-    drop.innerHTML = `<span>${f.name}<small>preview unavailable — screenshot it instead</small></span>`;
-  };
+  img.onerror = () => { drop.innerHTML = `<span>${f.name}<small>preview unavailable — screenshot it instead</small></span>`; };
   document.getElementById("analysis").innerHTML = "";
+  state.lookalikes = [];
   render();
 }
-
 document.getElementById("clear").addEventListener("click", () => {
   if (state.url) URL.revokeObjectURL(state.url);
-  state.url = null; state.file = null;
-  fileInput.value = "";
+  state.url = null; state.file = null; fileInput.value = "";
   drop.innerHTML = DROP_HTML;
   document.getElementById("analysis").innerHTML = "";
-  gauntletIdle();
-  render();
+  state.lookalikes = [];
+  gauntletIdle(); render();
 });
 
 /* ---------- analysis plumbing ---------- */
 const analysisEl = document.getElementById("analysis");
-const note = (msg, err) => {
-  analysisEl.innerHTML = `<div class="note${err ? " err" : ""}">${msg}</div>`;
-};
+const note = (msg, err) => { analysisEl.innerHTML = `<div class="note${err ? " err" : ""}">${msg}</div>`; };
 
 function toDataURL(file, max = 1024){
   return new Promise((resolve, reject) => {
@@ -542,36 +579,23 @@ function toDataURL(file, max = 1024){
 }
 
 let visionModels = [];
-
 async function refreshModels(){
   const key = localStorage.getItem("veniceKey");
   const sel = document.getElementById("model");
-  if (!key) {
-    sel.innerHTML = `<option value="">save a key first</option>`;
-    return;
-  }
+  if (!key) { sel.innerHTML = `<option value="">save a key first</option>`; return; }
   sel.innerHTML = `<option value="">loading…</option>`;
   try {
     const r = await fetch(MODELS, { headers: { "Authorization": "Bearer " + key } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
-    visionModels = (j.data || [])
-      .filter(m => m?.model_spec?.capabilities?.supportsVision)
-      .map(m => m.id)
+    visionModels = (j.data || []).filter(m => m?.model_spec?.capabilities?.supportsVision).map(m => m.id)
       .sort((a,b) => (/uncensored/i.test(b) ? 1 : 0) - (/uncensored/i.test(a) ? 1 : 0));
-    if (!visionModels.length) {
-      sel.innerHTML = `<option value="${DEFAULT_MODEL}">${DEFAULT_MODEL}</option>`;
-      return;
-    }
-    sel.innerHTML = visionModels.map(id =>
-      `<option value="${id}">${/uncensored/i.test(id) ? "★ " : ""}${id}</option>`
-    ).join("");
+    if (!visionModels.length) { sel.innerHTML = `<option value="${DEFAULT_MODEL}">${DEFAULT_MODEL}</option>`; return; }
+    sel.innerHTML = visionModels.map(id => `<option value="${id}">${/uncensored/i.test(id) ? "★ " : ""}${id}</option>`).join("");
     if (state.model && visionModels.includes(state.model)) sel.value = state.model;
     else { state.model = sel.value; save(); }
     sel.onchange = () => { state.model = sel.value; save(); };
-  } catch (e) {
-    sel.innerHTML = `<option value="${DEFAULT_MODEL}">${DEFAULT_MODEL}</option>`;
-  }
+  } catch { sel.innerHTML = `<option value="${DEFAULT_MODEL}">${DEFAULT_MODEL}</option>`; }
 }
 
 const PROMPT = `You are estimating the size, shape and visual signature of an erect penis in a photo, for comparison against measured adult performers and against close-up reference shots.
@@ -580,38 +604,42 @@ Return ONLY minified JSON, no prose, no code fences:
 
 Rules:
 - length_in is the apparent span visible in the frame, not a corrected figure.
-- axis_deg: the angle between the shaft and the image plane. 0 = shaft parallel to the lens (a true side profile), 90 = shaft pointing straight at the lens. Judge from perspective convergence, how foreshortened the glans looks, and how much of the body is in frame.
+- axis_deg: the angle between the shaft and the image plane. 0 = shaft parallel to the lens, 90 = pointing straight at it.
 - ref_type: "card" if a bank or credit card is visible, "ruler" if a ruler or tape is visible, otherwise "none".
-- ref_px: apparent length in pixels of the card's LONG edge, or of exactly one inch of the ruler. shaft_px: apparent length in pixels from the pubic bone to the tip of the glans. Measure each along its own axis. Return 0 if not visible.
-- ref_in: 3.37 for a card, 1 for a ruler inch.
-- Always return axis_deg and shot even with no reference.
-- shot: profile = shaft roughly perpendicular to the lens; three_quarter = around 45 degrees; topdown = camera above pointing down the shaft; pov = lens near the tip looking along the shaft; macro = tight crop with little body in frame.
-- cut: "cut" if a circumcision scar or fully exposed glans with no loose skin behind the head; "uncut" only if a foreskin or retracted sleeve is clearly visible.
-- hair: "shaved" if the base is bare skin, "trimmed" if short uniform stubble, "natural" if full and untrimmed.
-- tone: relative to a mid-range reference, not to the surroundings.
-- curve: the direction the shaft bends away from the body's vertical axis; "straight" if under about 10 degrees.
-- glans: "wide_flare" if the head is visibly wider than the shaft with a pronounced overhanging corona; "bulbous" if large and rounded without overhang; "round" if proportionate and neat; "blunt" if flat-fronted; "small" if narrower than the shaft.
-- shaft: "thick" if it reads wide relative to the glans, "medium", or "slim".
-- split: "dark_shaft_pink_head" if the glans is clearly a different, pinker tone than the shaft; "even" if it is all one tone.
-- sulcus: "deep" if there is a pronounced groove/undercut behind the corona; "shallow" if the head-to-shaft transition is smooth.
-- If the framing is foreshortened, cropped, or the angle is extreme, lower confidence and say why in note.
-- Clamp length to 4.0-10.5 and girth to 4.0-7.5.
-- note: one sentence, max 20 words, on what in the image drove the estimate.
+- ref_px: apparent length in pixels of the card's LONG edge, or of exactly one inch of the ruler. shaft_px: apparent length in pixels from the pubic bone to the tip of the glans. 0 if not visible. ref_in: 3.37 for a card, 1 for a ruler inch.
+- shot: profile / three_quarter / topdown / pov / macro.
+- cut: "cut" if a scar or fully exposed glans with no loose skin behind the head; "uncut" only if a foreskin or retracted sleeve is clearly visible.
+- hair: "shaved" if bare, "trimmed" if short stubble, "natural" if full.
+- curve: direction away from the body's vertical axis; "straight" under 10 degrees.
+- glans: "wide_flare" if visibly wider than the shaft with an overhanging corona; "bulbous" if large and rounded without overhang; "round" if proportionate; "blunt" if flat-fronted; "small" if narrower than the shaft.
+- shaft: "thick", "medium" or "slim" relative to the glans.
+- split: "dark_shaft_pink_head" if the glans is a clearly different, pinker tone; "even" if one tone.
+- sulcus: "deep" if a pronounced groove behind the corona; "shallow" if smooth.
+- Lower confidence if foreshortened, cropped or extreme, and say why in note.
+- Clamp length 4.0-10.5, girth 4.0-7.5. note: max 20 words.
 - Be willing to estimate low. Most photos flatter.`;
 
-async function callModel(key, model, dataUrl){
+const LOOKALIKE_PROMPT = `You are identifying adult male performers whose erect penis looks most like the one in this photo.
+Return ONLY minified JSON, no prose, no code fences:
+{"performers":[{"name":"string","why":"string"}]}
+
+Rules:
+- Return 8 entries, best match first.
+- "why" is max 12 words, naming the shared visual features only.
+- Match on: glans shape and flare, shaft thickness, tone split between shaft and glans, coronal sulcus depth, cut or uncut, and curve.
+- Only name real, established adult performers who are known for a cock of that build. No generic "big cock" names, no descriptions, no duplicates.
+- If the photo is poor, still answer but keep the list to 5.`;
+
+async function callModel(key, model, dataUrl, prompt = PROMPT){
   const res = await fetch(API, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
     body: JSON.stringify({
       model,
-      messages: [{
-        role: "user",
-        content: [
-          { type: "text", text: PROMPT },
-          { type: "image_url", image_url: { url: dataUrl } }
-        ]
-      }]
+      messages: [{ role: "user", content: [
+        { type: "text", text: prompt },
+        { type: "image_url", image_url: { url: dataUrl } }
+      ] }]
     })
   });
   const body = await res.text();
@@ -625,41 +653,30 @@ async function callModel(key, model, dataUrl){
   return JSON.parse(m[0]);
 }
 
+async function runChain(prompt, dataUrl){
+  const key = localStorage.getItem("veniceKey");
+  if (!visionModels.length) await refreshModels();
+  const chosen = state.model || visionModels[0] || DEFAULT_MODEL;
+  const chain = [chosen, ...visionModels.filter(m => m !== chosen), DEFAULT_MODEL]
+    .filter((m, i, a) => m && a.indexOf(m) === i).slice(0, 4);
+  let out = null, used = null, lastErr = null;
+  for (const model of chain) {
+    try { note(`Sending to ${model}…`); out = await callModel(key, model, dataUrl, prompt); used = model; break; }
+    catch (e) { lastErr = e; if (/HTTP 40[13]/.test(String(e.message))) break; }
+  }
+  if (!out) throw lastErr || new Error("All models failed.");
+  return { out, used };
+}
+
 document.getElementById("analyse").addEventListener("click", async () => {
   const key = localStorage.getItem("veniceKey");
-  if (!key) {
-    note("No API key saved. Paste one below and press Save, or use the by-eye gauntlet.");
-    document.getElementById("key").focus();
-    return;
-  }
+  if (!key) { note("No API key saved. Paste one below and press Save, or use the by-eye gauntlet."); document.getElementById("key").focus(); return; }
   if (!state.file) return;
-
   const btn = document.getElementById("analyse");
-  btn.disabled = true;
-  btn.textContent = "Reading the photo…";
-
+  btn.disabled = true; btn.textContent = "Reading the photo…";
   try {
     const dataUrl = await toDataURL(state.file);
-    if (!visionModels.length) await refreshModels();
-
-    const chosen = state.model || visionModels[0] || DEFAULT_MODEL;
-    const chain = [chosen, ...visionModels.filter(m => m !== chosen), DEFAULT_MODEL]
-      .filter((m, i, a) => m && a.indexOf(m) === i)
-      .slice(0, 4);
-
-    let out = null, used = null, lastErr = null;
-    for (const model of chain) {
-      try {
-        note(`Sending to ${model}…`);
-        out = await callModel(key, model, dataUrl);
-        used = model;
-        break;
-      } catch (e) {
-        lastErr = e;
-        if (/HTTP 40[13]/.test(String(e.message))) break;
-      }
-    }
-    if (!out) throw lastErr || new Error("All models failed.");
+    const { out, used } = await runChain(PROMPT, dataUrl);
 
     const raw = Math.min(10.5, Math.max(4, +out.length_in));
     const gir = Math.min(7.5, Math.max(4, +out.girth_in));
@@ -687,9 +704,7 @@ document.getElementById("analyse").addEventListener("click", async () => {
     document.getElementById("girth").disabled = false;
     document.getElementById("gOn").checked = true;
     document.getElementById("corrWrap").style.display = "block";
-    save();
-    buildSegs();
-    recalc();
+    save(); buildSegs(); recalc();
 
     const cv = calibValue();
     const shown = Math.min(10.5, (cv || state.rawLen) * state.corr);
@@ -699,65 +714,68 @@ document.getElementById("analyse").addEventListener("click", async () => {
     note(/Failed to fetch|NetworkError|Load failed/i.test(msg)
       ? "Network request never completed. Either the connection dropped or something in the browser blocked it. Check the key with Test, then try again."
       : msg, true);
-  } finally {
-    btn.textContent = "Analyse photo";
-    btn.disabled = !state.file;
-  }
+  } finally { btn.textContent = "Analyse photo"; btn.disabled = !state.file; }
+});
+
+document.getElementById("findLookalikes").addEventListener("click", async () => {
+  const key = localStorage.getItem("veniceKey");
+  if (!key) { note("No API key saved. Paste one below and press Save."); document.getElementById("key").focus(); return; }
+  if (!state.file) { note("Upload a photo first."); return; }
+  const btn = document.getElementById("findLookalikes");
+  btn.disabled = true; btn.textContent = "Searching for lookalikes…";
+  try {
+    const dataUrl = await toDataURL(state.file);
+    const { out, used } = await runChain(LOOKALIKE_PROMPT, dataUrl);
+    state.lookalikes = (out.performers || [])
+      .filter(x => x && x.name)
+      .slice(0, 8)
+      .map(x => ({ name: String(x.name).slice(0, 60), why: String(x.why || "").slice(0, 90) }));
+    save(); paintLookalikes();
+    note(`${state.lookalikes.length} lookalike leads via ${used}. Each has Pornhub, Google and Eporner searches attached — check the shots against yours before trusting the name.`);
+  } catch (err) {
+    note(String(err && err.message || err), true);
+  } finally { btn.textContent = "Ask for lookalikes"; btn.disabled = false; }
 });
 
 /* ---------- gauntlet ---------- */
 const g = { active:false, round:0, est:7, ref:null };
 const gEl = document.getElementById("gauntlet");
 const ROUNDS = 7;
-
 function gauntletIdle(){
   gEl.innerHTML = `<div class="note">Seven head-to-heads against performers matched to your shape. No key needed. <button class="btn" style="width:auto;display:inline-block;margin:8px 0 0;padding:7px 14px;" id="gStart">Start gauntlet</button></div>`;
   document.getElementById("gStart").addEventListener("click", () => {
     if (!state.url) { note("Upload a photo first."); return; }
-    g.active = true; g.round = 0; g.est = state.len;
-    nextRound();
+    g.active = true; g.round = 0; g.est = state.len; nextRound();
   });
 }
-
 function nextRound(){
   if (g.round >= ROUNDS) return endGauntlet();
   g.round++;
   const pool = ranked().filter(s => Math.abs(s.l - g.est) < 2.6).slice(0, 8);
-  g.ref = pool.length
-    ? pool[Math.floor(Math.random() * pool.length)]
-    : ranked()[Math.floor(Math.random() * 6)];
+  g.ref = pool.length ? pool[Math.floor(Math.random()*pool.length)] : ranked()[Math.floor(Math.random()*6)];
   gEl.innerHTML = `
     <div style="font-size:12px;color:var(--dim);margin-bottom:2px;">Round ${g.round} of ${ROUNDS} — which is bigger?</div>
     <div class="duel">
-      <figure>
-        <div class="frame"><img src="${state.url}" alt="yours"></div>
+      <figure><div class="frame"><img src="${state.url}" alt="yours"></div>
         <figcaption>Yours · ${state.c}, ${state.h}, ${state.v}</figcaption>
-        <button data-pick="mine">Mine wins</button>
-      </figure>
-      <figure>
-        <div class="frame">${initials(g.ref.n)}${g.ref.img ? `<img src="${g.ref.img}" alt="${g.ref.n}" ${R} onerror="this.remove()">` : ""}</div>
+        <button data-pick="mine">Mine wins</button></figure>
+      <figure><div class="frame">${initials(g.ref.n)}${g.ref.img ? `<img src="${g.ref.img}" alt="${g.ref.n}" ${R} onerror="this.remove()">` : ""}</div>
         <figcaption>${g.ref.n} · ${g.ref.l}&quot; · ${g.ref.c}, ${g.ref.h}, ${g.ref.v}</figcaption>
-        <button data-pick="theirs">Theirs wins</button>
-      </figure>
+        <button data-pick="theirs">Theirs wins</button></figure>
     </div>`;
-  gEl.querySelectorAll("[data-pick]").forEach(b => {
-    b.addEventListener("click", () => pick(b.dataset.pick === "mine"));
-  });
+  gEl.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => pick(b.dataset.pick === "mine")));
 }
-
 function pick(mine){
   const d = Math.abs(g.ref.l - g.est) || 0.3;
   g.est = mine ? g.est - d * 0.55 : g.est + d * 0.55;
   g.est = Math.max(4, Math.min(10.5, g.est));
   if (g.round >= ROUNDS) endGauntlet(); else nextRound();
 }
-
 function endGauntlet(){
   g.active = false;
   state.len = Math.round(g.est * 10) / 10;
   document.getElementById("len").value = state.len;
-  save();
-  render();
+  save(); render();
   const [t] = verdict(state.len, state.girth);
   gEl.innerHTML = `<div class="note">Gauntlet done — placed at <b style="color:var(--fg)">${state.len.toFixed(1)}"</b>, ${t.toLowerCase()}. Sliders updated. <button class="btn" style="width:auto;display:inline-block;margin:8px 0 0;padding:7px 14px;" id="gAgain">Run again</button></div>`;
   document.getElementById("gAgain").addEventListener("click", gauntletIdle);
@@ -781,68 +799,53 @@ refEl.value = state.refType === state.refDetected ? "auto" : state.refType;
 
 lenEl.addEventListener("input", e => { state.len = +e.target.value; render(); save(); });
 girthEl.addEventListener("input", e => { state.girth = +e.target.value; render(); save(); });
-gOnEl.addEventListener("change", e => {
-  state.girthOn = e.target.checked;
-  girthEl.disabled = !state.girthOn;
-  save();
-});
-corrEl.addEventListener("input", e => {
-  state.corr = +e.target.value;
-  recalc();
-});
-lockEl.addEventListener("change", e => {
-  state.lock = e.target.checked;
-  if (!state.lock) recalc(); else { save(); render(); }
-});
-refEl.addEventListener("change", e => {
-  state.refType = e.target.value === "auto" ? state.refDetected : e.target.value;
-  recalc();
-});
+gOnEl.addEventListener("change", e => { state.girthOn = e.target.checked; girthEl.disabled = !state.girthOn; save(); });
+corrEl.addEventListener("input", e => { state.corr = +e.target.value; recalc(); });
+lockEl.addEventListener("change", e => { state.lock = e.target.checked; if (!state.lock) recalc(); else { save(); render(); } });
+refEl.addEventListener("change", e => { state.refType = e.target.value === "auto" ? state.refDetected : e.target.value; recalc(); });
 
-document.getElementById("q").addEventListener("input", paintSearch);
+document.getElementById("q").addEventListener("input", () => {});
 document.getElementById("qv").addEventListener("change", () => render());
 document.getElementById("qCopy").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(document.getElementById("q").value);
-    note("Query copied — paste it into any site, app or forum search.");
-  } catch {
-    note("Copy blocked; select the query and copy manually.", true);
-  }
+  try { await navigator.clipboard.writeText(document.getElementById("q").value); note("Query copied."); }
+  catch { note("Copy blocked; select and copy manually.", true); }
+});
+document.getElementById("openAll").addEventListener("click", () => {
+  const first = qSets()[0][1];
+  const q = encodeURIComponent(first);
+  window.open("https://www.google.com/search?tbm=isch&q=" + q, "_blank");
+  qSets().slice(1).forEach(([, text], i) => {
+    setTimeout(() => window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(text), "_blank"), 250 * (i + 1));
+  });
+});
+document.getElementById("savePhoto").addEventListener("click", () => {
+  if (!state.file) { note("Upload a photo first."); return; }
+  const a = document.createElement("a");
+  a.href = state.url;
+  a.download = state.file.name || "photo.jpg";
+  a.click();
+  note("Saved. Drag that file into Google Lens or Yandex for a true pixel match.");
 });
 
 const keyEl = document.getElementById("key");
 keyEl.value = localStorage.getItem("veniceKey") || "";
 document.getElementById("saveKey").addEventListener("click", () => {
   const v = keyEl.value.trim();
-  if (v) {
-    localStorage.setItem("veniceKey", v);
-    note("Key saved. Press Test to verify it.");
-    refreshModels();
-  } else {
-    localStorage.removeItem("veniceKey");
-    visionModels = [];
-    document.getElementById("model").innerHTML = `<option value="">— load models —</option>`;
-    note("Key removed.");
-  }
+  if (v) { localStorage.setItem("veniceKey", v); note("Key saved. Press Test to verify it."); refreshModels(); }
+  else { localStorage.removeItem("veniceKey"); visionModels = []; document.getElementById("model").innerHTML = `<option value="">— load models —</option>`; note("Key removed."); }
 });
 document.getElementById("reload").addEventListener("click", refreshModels);
-
 document.getElementById("testKey").addEventListener("click", async () => {
   const key = (keyEl.value.trim() || localStorage.getItem("veniceKey") || "");
   if (!key) { note("Paste a key first.", true); return; }
   note("Testing key…");
   try {
-    const r = await fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({ model: state.model || DEFAULT_MODEL, messages: [{ role: "user", content: "Say OK." }] })
-    });
+    const r = await fetch(API, { method:"POST", headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+key },
+      body: JSON.stringify({ model: state.model || DEFAULT_MODEL, messages:[{ role:"user", content:"Say OK." }] }) });
     const t = await r.text();
-    if (r.ok) { note("Key works. HTTP 200. You're good to analyse."); refreshModels(); }
-    else note(`Key test failed. HTTP ${r.status} — ${t.slice(0, 400)}`, true);
-  } catch (e) {
-    note("Key test never completed — network blocked or offline. " + String(e.message || e), true);
-  }
+    if (r.ok) { note("Key works. HTTP 200."); refreshModels(); }
+    else note(`Key test failed. HTTP ${r.status} — ${t.slice(0,400)}`, true);
+  } catch (e) { note("Key test never completed. " + String(e.message || e), true); }
 });
 
 buildSegs();
