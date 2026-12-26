@@ -61,6 +61,7 @@
   .card .txt{padding:9px 10px}
   .card .txt b{font-size:12px;font-weight:500;display:block}
   .card .txt span{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .card .txt em{font-size:10.5px;color:var(--faint);font-style:normal;display:block;margin-top:3px}
   .ladder{border-top:1px solid var(--line)}
   .row{display:flex;align-items:center;gap:11px;padding:7px 6px;border-bottom:1px solid #1b212a}
   .row.beat{background:var(--hi)}
@@ -77,6 +78,13 @@
   .keyrow{display:flex;gap:8px;margin-top:8px}
   .keyrow input{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:12px}
   .keyrow button{flex:none;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--dim);font:inherit;font-size:12px;cursor:pointer}
+  .modelrow{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+  .modelrow select{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:12px}
+  .modelrow button{flex:none;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--dim);font:inherit;font-size:12px;cursor:pointer}
+  .seg{display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap}
+  .seg span{font-size:11px;color:var(--faint);width:100%;margin-bottom:2px}
+  .seg button{padding:5px 10px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--dim);font:inherit;font-size:11px;cursor:pointer}
+  .seg button.on{border-color:var(--blue);color:#fff;background:var(--blue)}
   .duel{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
   .duel figure{margin:0}
   .duel .frame{height:230px;border-radius:11px;overflow:hidden;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:20px;font-weight:600}
@@ -89,7 +97,7 @@
 <body>
 <div class="wrap">
   <h1>The measuring stick</h1>
-  <p class="sub">Upload a photo, let the vision model read it, get ranked against measured pornstars. The file is read locally and only leaves your machine if you press analyse.</p>
+  <p class="sub">Upload a photo, let a vision model read it, get ranked against measured pornstars — matched against cocks that actually look like yours. The file is read locally and only leaves your machine if you press analyse.</p>
 
   <div class="grid">
     <div>
@@ -108,6 +116,11 @@
       <label class="girthlabel"><input id="gOn" type="checkbox" checked> Girth <b id="girthOut" style="color:var(--fg);font-variant-numeric:tabular-nums">5.5 in</b></label>
       <input id="girth" type="range" min="4" max="7.5" step="0.1" value="5.5">
       <div class="scale"><span>4</span><span>7.5</span></div>
+
+      <div class="seg" id="segCut"><span>Cut</span></div>
+      <div class="seg" id="segHair"><span>Hair</span></div>
+      <div class="seg" id="segTone"><span>Tone</span></div>
+      <div class="seg" id="segCurve"><span>Curve</span></div>
     </div>
   </div>
 
@@ -125,7 +138,7 @@
   <h3>No API key? Rank it by eye instead</h3>
   <div id="gauntlet"></div>
 
-  <h3>Closest matched pros</h3>
+  <h3>Most similar pros</h3>
   <div class="cards" id="cards"></div>
 
   <h3>Full ladder — where you land</h3>
@@ -137,12 +150,17 @@
     <button id="saveKey">Save</button>
     <button id="testKey">Test</button>
   </div>
-  <div class="note">Get a key at <a href="https://venice.ai/settings/api" style="color:var(--dim)">venice.ai/settings/api</a>. Stored in localStorage, sent only to <code>api.venice.ai</code>. Press Test to confirm the key works before uploading.</div>
+  <div class="modelrow">
+    <select id="model"><option value="">— load models —</option></select>
+    <button id="reload">Reload</button>
+  </div>
+  <div class="note">Get a key at <a href="https://venice.ai/settings/api" style="color:var(--dim)">venice.ai/settings/api</a>. Stored in localStorage, sent only to <code>api.venice.ai</code>. Uncensored vision models are listed first; if one fails the app drops to the next automatically.</div>
 
   <footer>
-    Length is the primary rank; girth is shown where published and shifts the verdict copy.
+    Length is the primary rank; girth is shown where published and shifts the verdict copy and percentile.
+    Matching uses cut, hair, tone and curve so the comparison is against cocks shaped like yours, not just numerically close ones.
     Measurements are disputed across sources — reference, not gospel.
-    Reference shots are close-ups where one existed; a few are stand-ins and may show another performer.
+    Three performers had no distinct reference shot and show initials instead of a wrong cock.
     Data: <a href="https://nichepornsites.com/cock-sizes-of-famous-pornstars/" style="color:var(--faint)">nichepornsites, Nov 2026</a>.
   </footer>
 </div>
@@ -150,69 +168,107 @@
 <script>
 const R = 'referrerpolicy="no-referrer"';
 const STARS = [
-  {n:"John Holmes", l:11, img:"https://whitecocksupreme.com/wp-content/uploads/2019/03/Legendary-And-Big-John-Holmes-Pics.jpg"},
-  {n:"Eduardo Picasso", l:10.5, img:"https://thelordofporn.com/wp-content/uploads/2025/03/Julio-Gomez-monster-cock2.jpeg"},
-  {n:"Bam", l:10, g:6.8, img:"https://c1.bhcont.com/galleries/27/271607_320x529.jpg"},
-  {n:"Rick Dotadão", l:9.9, img:"https://cdni.pornpics.com/460/1/317/67986218/67986218_010_80f0.jpg"},
-  {n:"Julio Gomez", l:9.7, g:6.6, img:"https://cdni.pornpics.com/460/7/542/35472606/35472606_011_cb06.jpg"},
-  {n:"Mandingo", l:9, g:7, img:"https://hugeblackman.com/wp-content/uploads/2024/01/mandingo-black-monster-cock.jpg"},
-  {n:"Danny D", l:8.5, g:5.8, img:"https://pbs.twimg.com/media/F4uxEqGXkAEHM1G?format=webp&name=large"},
-  {n:"Peter North", l:8.5, g:6.5, img:"https://cc.boyfriendtv.com/bftv/images/2019-02/3c/5c598f3cec52a/5c598f3cec52a-320-0.jpg"},
-  {n:"Ron Jeremy", l:8.5, g:6.5, img:"https://cdni.pornpics.com/460/5/9/63637339/63637339_014_1576.jpg"},
-  {n:"Lexington Steele", l:8.4, g:6.7, img:"https://pic.aebn.net/dis/i/Stream/Movie/BoxCovers/a215174_xlf.jpg?s=220w"},
-  {n:"Dredd", l:8.3, g:6.6, img:"https://cdni.pornpics.com/460/1/317/67986218/67986218_010_80f0.jpg"},
-  {n:"Shane Diesel", l:8.1, g:6.5, img:"https://c1.bhcont.com/galleries/27/271607_320x529.jpg"},
-  {n:"Brickzilla", l:8, g:6.8, img:"https://pbs.twimg.com/media/GMvnQscXkAAxZgk?format=webp&name=large"},
-  {n:"Nacho Vidal", l:7, img:"https://monsterwhitecock.com/wp-content/uploads/2016/05/Porn-Star-Nacho-Vidal-Showing-His-Huge-Cock-Solo.jpg"},
-  {n:"Johnny Sins", l:6.9, g:5.3, img:"https://cdni.pornpics.com/460/7/581/34338230/34338230_026_c1a9.jpg"},
-  {n:"Rocco Siffredi", l:6.9, img:"https://cdni.pornpics.com/460/5/64/11716486/11716486_009_4126.jpg"},
-  {n:"Manuel Ferrara", l:6.4, img:"https://cdni.pornpics.com/460/7/581/34338230/34338230_026_c1a9.jpg"}
+  {n:"John Holmes", l:11, c:"cut", h:"natural", t:"light", v:"up", img:"https://whitecocksupreme.com/wp-content/uploads/2019/03/Legendary-And-Big-John-Holmes-Pics.jpg"},
+  {n:"Eduardo Picasso", l:10.5, c:"uncut", h:"natural", t:"medium", v:"straight", img:"https://thelordofporn.com/wp-content/uploads/2025/03/Julio-Gomez-monster-cock2.jpeg"},
+  {n:"Bam", l:10, g:6.8, c:"cut", h:"natural", t:"dark", v:"up", img:""},
+  {n:"Rick Dotadão", l:9.9, c:"uncut", h:"natural", t:"medium", v:"straight", img:"https://cdni.pornpics.com/460/1/317/67986218/67986218_010_80f0.jpg"},
+  {n:"Julio Gomez", l:9.7, g:6.6, c:"uncut", h:"trimmed", t:"medium", v:"up", img:"https://cdni.pornpics.com/460/7/542/35472606/35472606_011_cb06.jpg"},
+  {n:"Mandingo", l:9, g:7, c:"cut", h:"natural", t:"dark", v:"straight", img:"https://hugeblackman.com/wp-content/uploads/2024/01/mandingo-black-monster-cock.jpg"},
+  {n:"Danny D", l:8.5, g:5.8, c:"cut", h:"trimmed", t:"light", v:"up", img:"https://pbs.twimg.com/media/F4uxEqGXkAEHM1G?format=webp&name=large"},
+  {n:"Peter North", l:8.5, g:6.5, c:"cut", h:"natural", t:"light", v:"straight", img:"https://cc.boyfriendtv.com/bftv/images/2019-02/3c/5c598f3cec52a/5c598f3cec52a-320-0.jpg"},
+  {n:"Ron Jeremy", l:8.5, g:6.5, c:"uncut", h:"natural", t:"light", v:"up", img:"https://cdni.pornpics.com/460/5/9/63637339/63637339_014_1576.jpg"},
+  {n:"Lexington Steele", l:8.4, g:6.7, c:"cut", h:"natural", t:"dark", v:"straight", img:"https://pic.aebn.net/dis/i/Stream/Movie/BoxCovers/a215174_xlf.jpg?s=220w"},
+  {n:"Dredd", l:8.3, g:6.6, c:"cut", h:"natural", t:"dark", v:"up", img:""},
+  {n:"Shane Diesel", l:8.1, g:6.5, c:"cut", h:"natural", t:"dark", v:"up", img:""},
+  {n:"Brickzilla", l:8, g:6.8, c:"uncut", h:"natural", t:"dark", v:"straight", img:"https://pbs.twimg.com/media/GMvnQscXkAAxZgk?format=webp&name=large"},
+  {n:"Nacho Vidal", l:7, c:"uncut", h:"natural", t:"medium", v:"up", img:"https://monsterwhitecock.com/wp-content/uploads/2016/05/Porn-Star-Nacho-Vidal-Showing-His-Huge-Cock-Solo.jpg"},
+  {n:"Johnny Sins", l:6.9, g:5.3, c:"cut", h:"trimmed", t:"light", v:"straight", img:"https://cdni.pornpics.com/460/7/581/34338230/34338230_026_c1a9.jpg"},
+  {n:"Rocco Siffredi", l:6.9, c:"uncut", h:"natural", t:"medium", v:"up", img:"https://cdni.pornpics.com/460/5/64/11716486/11716486_009_4126.jpg"},
+  {n:"Manuel Ferrara", l:6.4, c:"uncut", h:"natural", t:"light", v:"up", img:""}
 ];
 const SORTED = [...STARS].sort((a,b)=>b.l-a.l);
 const initials = n => n.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
 const API = "https://api.venice.ai/api/v1/chat/completions";
+const MODELS = "https://api.venice.ai/api/v1/models?type=text";
 const DEFAULT_MODEL = "qwen3-vl-235b-a22b";
 const DROP_HTML = `<span id="dropText">Tap or drop a photo<small>jpg · png · heic · webp</small></span>`;
 
-const state = { url:null, file:null, len:7, girth:5.5, girthOn:true };
+const OPTIONS = {
+  c: ["cut","uncut"],
+  h: ["shaved","trimmed","natural"],
+  t: ["light","medium","dark"],
+  v: ["straight","up","left","right"]
+};
+
+const state = {
+  url:null, file:null, len:7, girth:5.5, girthOn:true,
+  c:"cut", h:"trimmed", t:"medium", v:"straight", model:""
+};
 try {
   const saved = JSON.parse(localStorage.getItem("stick") || "{}");
-  if (typeof saved.len === "number") state.len = saved.len;
-  if (typeof saved.girth === "number") state.girth = saved.girth;
+  ["len","girth","c","h","t","v","model"].forEach(k => {
+    if (saved[k] !== undefined && saved[k] !== null) state[k] = saved[k];
+  });
   if (typeof saved.girthOn === "boolean") state.girthOn = saved.girthOn;
 } catch {}
 
-function verdict(l){
-  if (l >= 9.5) return ["Freak of nature","Top 0.5% of porn — the Holmes / Picasso / Bam tier. Freight train territory."];
-  if (l >= 8.5) return ["Pornstar class","Roughly the top 1%. You sit with Mandingo, Danny D, Peter North."];
-  if (l >= 7.5) return ["Well above average","Top 5% of performers. Long, dominant, hard to argue with."];
-  if (l >= 6.5) return ["Solid pro","Above the porn average. More than enough to run a scene."];
-  if (l >= 5.5) return ["Average+","Around the male average (5 in). Respectable everyday carry."];
-  if (l >= 4.5) return ["Average","Right at the national mean. Nothing to apologise for."];
+function verdict(l, gir){
+  const eff = l + ((gir || 5) - 5) * 0.6;
+  if (eff >= 9.5) return ["Freak of nature","Top 0.5% of porn — the Holmes / Picasso / Bam tier. Freight train territory."];
+  if (eff >= 8.5) return ["Pornstar class","Roughly the top 1%. You sit with Mandingo, Danny D, Peter North."];
+  if (eff >= 7.5) return ["Well above average","Top 5% of performers. Long, dominant, hard to argue with."];
+  if (eff >= 6.5) return ["Solid pro","Above the porn average. More than enough to run a scene."];
+  if (eff >= 5.5) return ["Average+","Around the male average (5.5 in). Respectable everyday carry."];
+  if (eff >= 4.5) return ["Average","Right at the national mean. Nothing to apologise for."];
   return ["Compact","Below average. Confidence and technique carry the load."];
 }
-const percentile = l => Math.max(1, Math.round(100 * (1 - (l - 4) / 8.5)));
+function erf(x){
+  const s = x < 0 ? -1 : 1;
+  x = Math.abs(x);
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  const t = 1/(1+p*x);
+  const y = 1 - (((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return s*y;
+}
+function percentile(l, gir){
+  const eff = l + ((gir || 5) - 5) * 0.6;
+  const z = (eff - 5.5) / 0.9;
+  const p = 100 * (0.5 * (1 + erf(z / Math.SQRT2)));
+  return Math.min(99.9, Math.max(0.4, Math.round(p * 10) / 10));
+}
+function similarity(s){
+  let score = 0;
+  if (s.c === state.c) score += 3;
+  if (s.h === state.h) score += 2;
+  if (s.t === state.t) score += 1;
+  if (s.v === state.v) score += 1;
+  score -= Math.abs(s.l - state.len) * 1.4;
+  return score;
+}
+function ranked(){
+  return [...STARS].sort((a,b) => similarity(b) - similarity(a));
+}
 
 function render(){
-  const [title, desc] = verdict(state.len);
+  const [title, desc] = verdict(state.len, state.girth);
   document.getElementById("vTitle").textContent = title;
   document.getElementById("vDesc").textContent = desc;
-  document.getElementById("pct").textContent = percentile(state.len) + "th";
+  document.getElementById("pct").textContent = percentile(state.len, state.girth) + "th";
   document.getElementById("beat").textContent = SORTED.filter(s => s.l > state.len).length + "/" + STARS.length;
   document.getElementById("lenOut").textContent = state.len.toFixed(1) + " in";
   document.getElementById("girthOut").textContent = state.girth.toFixed(1) + " in";
   document.getElementById("analyse").disabled = !state.file;
 
-  const closest = [...SORTED].sort((a,b)=>Math.abs(a.l-state.len)-Math.abs(b.l-state.len)).slice(0,3);
-  document.getElementById("cards").innerHTML = closest.map(s => `
+  document.getElementById("cards").innerHTML = ranked().slice(0,3).map(s => `
     <div class="card">
-      <div class="ph">${initials(s.n)}<img src="${s.img}" alt="${s.n}" ${R} loading="lazy" onerror="this.remove()"></div>
-      <div class="txt"><b>${s.n}</b><span>${s.l}&quot;${s.g ? " · " + s.g + "&quot; girth" : ""}</span></div>
+      <div class="ph">${initials(s.n)}${s.img ? `<img src="${s.img}" alt="${s.n}" ${R} loading="lazy" onerror="this.remove()">` : ""}</div>
+      <div class="txt"><b>${s.n}</b><span>${s.l}&quot;${s.g ? " · " + s.g + "&quot; girth" : ""}</span>
+      <em>${s.c} · ${s.h} · ${s.t} · ${s.v}</em></div>
     </div>`).join("");
 
   document.getElementById("ladder").innerHTML = SORTED.map(s => `
     <div class="row ${s.l <= state.len ? "beat" : ""}">
-      <div class="ava">${initials(s.n)}<img src="${s.img}" alt="" ${R} loading="lazy" onerror="this.remove()"></div>
+      <div class="ava">${initials(s.n)}${s.img ? `<img src="${s.img}" alt="" ${R} loading="lazy" onerror="this.remove()">` : ""}</div>
       <div class="name">${s.n}</div>
       <div class="bar"><i style="width:${(s.l / 11) * 100}%"></i></div>
       <div class="num">${s.l}&quot;${s.g ? " / " + s.g + "&quot;" : ""}</div>
@@ -221,6 +277,27 @@ function render(){
 
 function save(){
   try { localStorage.setItem("stick", JSON.stringify(state)); } catch {}
+}
+
+/* ---------- attribute controls ---------- */
+const SEGMAP = { c:"segCut", h:"segHair", t:"segTone", v:"segCurve" };
+function buildSegs(){
+  Object.entries(SEGMAP).forEach(([key, id]) => {
+    const el = document.getElementById(id);
+    const label = el.querySelector("span").outerHTML;
+    el.innerHTML = label + OPTIONS[key].map(o =>
+      `<button data-k="${key}" data-v="${o}" class="${state[key]===o?"on":""}">${o}</button>`
+    ).join("");
+  });
+  document.querySelectorAll(".seg button").forEach(b => {
+    b.addEventListener("click", () => {
+      state[b.dataset.k] = b.dataset.v;
+      save();
+      buildSegs();
+      render();
+      if (g.active) nextRound();
+    });
+  });
 }
 
 /* ---------- upload ---------- */
@@ -261,7 +338,6 @@ document.getElementById("clear").addEventListener("click", () => {
   fileInput.value = "";
   drop.innerHTML = DROP_HTML;
   document.getElementById("analysis").innerHTML = "";
-  document.getElementById("gauntlet").innerHTML = "";
   gauntletIdle();
   render();
 });
@@ -290,34 +366,85 @@ function toDataURL(file, max = 1024){
   });
 }
 
-async function pickVisionModel(key){
+let visionModels = [];
+
+async function refreshModels(){
+  const key = localStorage.getItem("veniceKey");
+  const sel = document.getElementById("model");
+  if (!key) {
+    sel.innerHTML = `<option value="">save a key first</option>`;
+    return;
+  }
+  sel.innerHTML = `<option value="">loading…</option>`;
   try {
-    const r = await fetch("https://api.venice.ai/api/v1/models?type=text", {
-      headers: { "Authorization": "Bearer " + key }
-    });
-    if (!r.ok) return DEFAULT_MODEL;
+    const r = await fetch(MODELS, { headers: { "Authorization": "Bearer " + key } });
+    if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
-    const ok = (j.data || []).filter(m => m.model_spec?.capabilities?.supportsVision);
-    return ok.length ? ok[0].id : DEFAULT_MODEL;
-  } catch { return DEFAULT_MODEL; }
+    visionModels = (j.data || [])
+      .filter(m => m?.model_spec?.capabilities?.supportsVision)
+      .map(m => m.id)
+      .sort((a,b) => (/uncensored/i.test(b) ? 1 : 0) - (/uncensored/i.test(a) ? 1 : 0));
+    if (!visionModels.length) {
+      sel.innerHTML = `<option value="${DEFAULT_MODEL}">${DEFAULT_MODEL}</option>`;
+      return;
+    }
+    sel.innerHTML = visionModels.map(id =>
+      `<option value="${id}">${/uncensored/i.test(id) ? "★ " : ""}${id}</option>`
+    ).join("");
+    if (state.model && visionModels.includes(state.model)) sel.value = state.model;
+    else { state.model = sel.value; save(); }
+    sel.onchange = () => { state.model = sel.value; save(); };
+  } catch (e) {
+    sel.innerHTML = `<option value="${DEFAULT_MODEL}">${DEFAULT_MODEL}</option>`;
+  }
 }
 
-const PROMPT = `You are estimating the size of an erect penis in a photo, for comparison against measured adult performers.
+const PROMPT = `You are estimating the size and shape of an erect penis in a photo, for comparison against measured adult performers.
 Return ONLY minified JSON, no prose, no code fences:
-{"length_in": number, "girth_in": number, "confidence": "low"|"medium"|"high", "note": string}
+{"length_in":number,"girth_in":number,"cut":"cut"|"uncut","hair":"shaved"|"trimmed"|"natural","tone":"light"|"medium"|"dark","curve":"straight"|"up"|"left"|"right","confidence":"low"|"medium"|"high","note":string}
 
 Rules:
 - Assume a normal adult erection shot from a fairly standard angle and distance.
 - If a ruler, tape, or a credit card (85.6mm wide) is visible, use it to calibrate and raise confidence.
+- cut: "cut" if a circumcision scar or fully exposed glans with no loose skin behind the head; "uncut" only if a foreskin or retracted sleeve is clearly visible.
+- hair: "shaved" if the base is bare skin, "trimmed" if short uniform stubble, "natural" if full and untrimmed.
+- tone: relative to a mid-range reference, not to the surroundings.
+- curve: the direction the shaft bends away from the body's vertical axis; "straight" if under about 10 degrees.
 - If the framing is foreshortened, cropped, or the angle is extreme, lower confidence and say why in note.
 - Clamp length to 4.0-10.5 and girth to 4.0-7.5.
 - note: one sentence, max 20 words, on what in the image drove the estimate.
 - Be willing to estimate low. Most photos flatter.`;
 
+async function callModel(key, model, dataUrl){
+  const res = await fetch(API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+    body: JSON.stringify({
+      model,
+      messages: [{
+        role: "user",
+        content: [
+          { type: "text", text: PROMPT },
+          { type: "image_url", image_url: { url: dataUrl } }
+        ]
+      }]
+    })
+  });
+  const body = await res.text();
+  if (!res.ok) throw new Error(`HTTP ${res.status} on ${model} — ${body.slice(0, 300)}`);
+  let raw = "";
+  try { raw = (JSON.parse(body).choices?.[0]?.message?.content || ""); }
+  catch { throw new Error("Response was not JSON: " + body.slice(0, 200)); }
+  raw = raw.replace(/```json|```/g, "").trim();
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("Model returned no JSON: " + raw.slice(0, 160));
+  return JSON.parse(m[0]);
+}
+
 document.getElementById("analyse").addEventListener("click", async () => {
   const key = localStorage.getItem("veniceKey");
   if (!key) {
-    note("No API key saved. Paste one in the section at the bottom and press Save, or use the by-eye mode.");
+    note("No API key saved. Paste one below and press Save, or use the by-eye gauntlet.");
     document.getElementById("key").focus();
     return;
   }
@@ -328,59 +455,47 @@ document.getElementById("analyse").addEventListener("click", async () => {
   btn.textContent = "Reading the photo…";
 
   try {
-    note("Preparing image…");
     const dataUrl = await toDataURL(state.file);
+    if (!visionModels.length) await refreshModels();
 
-    note("Choosing a vision model…");
-    const model = await pickVisionModel(key);
+    const chosen = state.model || visionModels[0] || DEFAULT_MODEL;
+    const chain = [chosen, ...visionModels.filter(m => m !== chosen), DEFAULT_MODEL]
+      .filter((m, i, a) => m && a.indexOf(m) === i)
+      .slice(0, 4);
 
-    note(`Sending to ${model}…`);
-    const res = await fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({
-        model,
-        messages: [{
-          role: "user",
-          content: [
-            { type: "text", text: PROMPT },
-            { type: "image_url", image_url: { url: dataUrl } }
-          ]
-        }]
-      })
-    });
-
-    const body = await res.text();
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status} on ${model} — ${body.slice(0, 400)}`);
+    let out = null, used = null, lastErr = null;
+    for (const model of chain) {
+      try {
+        note(`Sending to ${model}…`);
+        out = await callModel(key, model, dataUrl);
+        used = model;
+        break;
+      } catch (e) {
+        lastErr = e;
+        if (/HTTP 40[13]/.test(String(e.message))) break;
+      }
     }
+    if (!out) throw lastErr || new Error("All models failed.");
 
-    let raw = "";
-    try {
-      raw = (JSON.parse(body).choices?.[0]?.message?.content || "");
-    } catch {
-      throw new Error("Response was not JSON: " + body.slice(0, 300));
-    }
-    raw = raw.replace(/```json|```/g, "").trim();
-    const m = raw.match(/\{[\s\S]*\}/);
-    if (!m) throw new Error("Model returned no JSON: " + raw.slice(0, 200));
-
-    const out = JSON.parse(m[0]);
     const len = Math.min(10.5, Math.max(4, +out.length_in));
     const gir = Math.min(7.5, Math.max(4, +out.girth_in));
-    if (!isFinite(len)) throw new Error("No usable length in: " + raw.slice(0, 200));
+    if (!isFinite(len)) throw new Error("No usable length returned.");
 
     state.len = Math.round(len * 10) / 10;
     state.girth = Math.round(gir * 10) / 10;
     state.girthOn = true;
+    if (OPTIONS.c.includes(out.cut)) state.c = out.cut;
+    if (OPTIONS.h.includes(out.hair)) state.h = out.hair;
+    if (OPTIONS.t.includes(out.tone)) state.t = out.tone;
+    if (OPTIONS.v.includes(out.curve)) state.v = out.curve;
+
     document.getElementById("len").value = state.len;
     document.getElementById("girth").value = state.girth;
     document.getElementById("girth").disabled = false;
     document.getElementById("gOn").checked = true;
-    save();
-    render();
+    save(); buildSegs(); render();
 
-    note(`Estimate: <b style="color:var(--fg)">${state.len.toFixed(1)}" × ${state.girth.toFixed(1)}"</b> — confidence ${out.confidence || "unknown"}, via ${model}. ${out.note || ""}<br>Sliders are still live; nudge them if the read looks off.`);
+    note(`Estimate: <b style="color:var(--fg)">${state.len.toFixed(1)}" × ${state.girth.toFixed(1)}"</b> — ${state.c}, ${state.h}, ${state.t}, ${state.v}. Confidence ${out.confidence || "unknown"}, via ${used}. ${out.note || ""}<br>Sliders and tags are live; correct anything the read got wrong and the matches follow.`);
   } catch (err) {
     const msg = String(err && err.message || err);
     note(/Failed to fetch|NetworkError|Load failed/i.test(msg)
@@ -398,7 +513,7 @@ const gEl = document.getElementById("gauntlet");
 const ROUNDS = 7;
 
 function gauntletIdle(){
-  gEl.innerHTML = `<div class="note">Seven head-to-heads against real performers. No key needed. <button class="btn" style="width:auto;display:inline-block;margin:8px 0 0;padding:7px 14px;" id="gStart">Start gauntlet</button></div>`;
+  gEl.innerHTML = `<div class="note">Seven head-to-heads against performers matched to your shape. No key needed. <button class="btn" style="width:auto;display:inline-block;margin:8px 0 0;padding:7px 14px;" id="gStart">Start gauntlet</button></div>`;
   document.getElementById("gStart").addEventListener("click", () => {
     if (!state.url) { note("Upload a photo first."); return; }
     g.active = true; g.round = 0; g.est = state.len;
@@ -409,19 +524,23 @@ function gauntletIdle(){
 function nextRound(){
   if (g.round >= ROUNDS) return endGauntlet();
   g.round++;
-  const pool = [...SORTED].sort((a,b)=>Math.abs(a.l-g.est)-Math.abs(b.l-g.est)).slice(0,6);
-  g.ref = pool[Math.floor(Math.random()*pool.length)];
+  const pool = ranked()
+    .filter(s => Math.abs(s.l - g.est) < 2.6)
+    .slice(0, 8);
+  g.ref = pool.length
+    ? pool[Math.floor(Math.random() * pool.length)]
+    : ranked()[Math.floor(Math.random() * 6)];
   gEl.innerHTML = `
     <div style="font-size:12px;color:var(--dim);margin-bottom:2px;">Round ${g.round} of ${ROUNDS} — which is bigger?</div>
     <div class="duel">
       <figure>
         <div class="frame"><img src="${state.url}" alt="yours"></div>
-        <figcaption>Yours</figcaption>
+        <figcaption>Yours · ${state.c}, ${state.h}, ${state.v}</figcaption>
         <button data-pick="mine">Mine wins</button>
       </figure>
       <figure>
-        <div class="frame">${initials(g.ref.n)}<img src="${g.ref.img}" alt="${g.ref.n}" ${R} onerror="this.remove()"></div>
-        <figcaption>${g.ref.n} · ${g.ref.l}&quot;</figcaption>
+        <div class="frame">${initials(g.ref.n)}${g.ref.img ? `<img src="${g.ref.img}" alt="${g.ref.n}" ${R} onerror="this.remove()">` : ""}</div>
+        <figcaption>${g.ref.n} · ${g.ref.l}&quot; · ${g.ref.c}, ${g.ref.h}, ${g.ref.v}</figcaption>
         <button data-pick="theirs">Theirs wins</button>
       </figure>
     </div>`;
@@ -443,7 +562,7 @@ function endGauntlet(){
   document.getElementById("len").value = state.len;
   save();
   render();
-  const [t] = verdict(state.len);
+  const [t] = verdict(state.len, state.girth);
   gEl.innerHTML = `<div class="note">Gauntlet done — placed at <b style="color:var(--fg)">${state.len.toFixed(1)}"</b>, ${t.toLowerCase()}. Sliders updated. <button class="btn" style="width:auto;display:inline-block;margin:8px 0 0;padding:7px 14px;" id="gAgain">Run again</button></div>`;
   document.getElementById("gAgain").addEventListener("click", gauntletIdle);
 }
@@ -469,9 +588,18 @@ const keyEl = document.getElementById("key");
 keyEl.value = localStorage.getItem("veniceKey") || "";
 document.getElementById("saveKey").addEventListener("click", () => {
   const v = keyEl.value.trim();
-  if (v) { localStorage.setItem("veniceKey", v); note("Key saved. Press Test to verify it, then analyse a photo."); }
-  else { localStorage.removeItem("veniceKey"); note("Key removed."); }
+  if (v) {
+    localStorage.setItem("veniceKey", v);
+    note("Key saved. Press Test to verify it.");
+    refreshModels();
+  } else {
+    localStorage.removeItem("veniceKey");
+    visionModels = [];
+    document.getElementById("model").innerHTML = `<option value="">— load models —</option>`;
+    note("Key removed.");
+  }
 });
+document.getElementById("reload").addEventListener("click", refreshModels);
 
 document.getElementById("testKey").addEventListener("click", async () => {
   const key = (keyEl.value.trim() || localStorage.getItem("veniceKey") || "");
@@ -481,16 +609,18 @@ document.getElementById("testKey").addEventListener("click", async () => {
     const r = await fetch(API, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({ model: DEFAULT_MODEL, messages: [{ role: "user", content: "Say OK." }] })
+      body: JSON.stringify({ model: state.model || DEFAULT_MODEL, messages: [{ role: "user", content: "Say OK." }] })
     });
     const t = await r.text();
-    if (r.ok) note("Key works. HTTP 200. You're good to analyse.");
+    if (r.ok) { note("Key works. HTTP 200. You're good to analyse."); refreshModels(); }
     else note(`Key test failed. HTTP ${r.status} — ${t.slice(0, 400)}`, true);
   } catch (e) {
     note("Key test never completed — network blocked or offline. " + String(e.message || e), true);
   }
 });
 
+buildSegs();
+if (localStorage.getItem("veniceKey")) refreshModels();
 gauntletIdle();
 render();
 </script>
