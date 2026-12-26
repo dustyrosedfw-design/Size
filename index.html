@@ -47,6 +47,10 @@
   .scale{display:flex;justify-content:space-between;font-size:10px;color:var(--faint);margin-bottom:18px}
   .girthlabel{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim);margin-bottom:7px}
   input[type=range]:disabled{opacity:.35}
+  select{
+    width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--line);
+    background:var(--panel);color:var(--fg);font:inherit;font-size:12px;margin-bottom:12px;
+  }
   .verdict{margin-top:22px;padding:18px;border-radius:14px;background:var(--panel);border-left:4px solid var(--blue)}
   .verdict h2{font-size:21px;font-weight:600;margin:0}
   .verdict p{margin:5px 0 0;font-size:13px;color:var(--dim)}
@@ -79,7 +83,7 @@
   .keyrow input{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:12px}
   .keyrow button{flex:none;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--dim);font:inherit;font-size:12px;cursor:pointer}
   .modelrow{display:flex;gap:8px;margin-top:8px;align-items:stretch}
-  .modelrow select{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:12px}
+  .modelrow select{flex:1;min-width:0;margin-bottom:0}
   .modelrow button{flex:none;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--dim);font:inherit;font-size:12px;cursor:pointer}
   .seg{display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap}
   .seg span{font-size:11px;color:var(--faint);width:100%;margin-bottom:2px}
@@ -102,7 +106,7 @@
   <div class="grid">
     <div>
       <label class="drop" id="drop" for="file">
-        <span id="dropText">Tap or drop a photo<small>jpg · png · heic · webp</small></span>
+        <span id="dropText">Tap or drop a photo<small>jpg · png · heic · webp<br>best: side-on, whole shaft in frame, card laid beside it</small></span>
       </label>
       <input id="file" class="sr" type="file" accept="image/*">
       <button class="btn primary" id="analyse" disabled>Analyse photo</button>
@@ -116,6 +120,23 @@
       <label class="girthlabel"><input id="gOn" type="checkbox" checked> Girth <b id="girthOut" style="color:var(--fg);font-variant-numeric:tabular-nums">5.5 in</b></label>
       <input id="girth" type="range" min="4" max="7.5" step="0.1" value="5.5">
       <div class="scale"><span>4</span><span>7.5</span></div>
+
+      <label class="girthlabel"><input id="lock" type="checkbox"> I know my real size — don't overwrite it</label>
+
+      <label class="row">Reference in shot</label>
+      <select id="ref">
+        <option value="auto">auto-detect</option>
+        <option value="none">none — use angle only</option>
+        <option value="card">credit card (3.37 in long edge)</option>
+        <option value="ruler">ruler / tape (per inch)</option>
+      </select>
+
+      <div id="corrWrap" style="display:none">
+        <label class="row">Angle correction <b id="corrOut">1.00×</b></label>
+        <input id="corr" type="range" min="0.9" max="1.6" step="0.01" value="1">
+        <div class="scale"><span>none</span><span>extreme</span></div>
+        <div class="note" id="corrNote" style="margin-top:0;display:none"></div>
+      </div>
 
       <div class="seg" id="segCut"><span>Cut</span></div>
       <div class="seg" id="segHair"><span>Hair</span></div>
@@ -157,7 +178,8 @@
   <div class="note">Get a key at <a href="https://venice.ai/settings/api" style="color:var(--dim)">venice.ai/settings/api</a>. Stored in localStorage, sent only to <code>api.venice.ai</code>. Uncensored vision models are listed first; if one fails the app drops to the next automatically.</div>
 
   <footer>
-    Length is the primary rank; girth is shown where published and shifts the verdict copy and percentile.
+    Length is the primary rank; girth shifts the verdict copy and percentile.
+    The model reports the apparent span in the frame, so a top-down or POV shot is corrected by the shaft's angle to the lens, and a credit card or ruler in shot is used to solve the length outright.
     Matching uses cut, hair, tone and curve so the comparison is against cocks shaped like yours, not just numerically close ones.
     Measurements are disputed across sources — reference, not gospel.
     Three performers had no distinct reference shot and show initials instead of a wrong cock.
@@ -191,7 +213,7 @@ const initials = n => n.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase(
 const API = "https://api.venice.ai/api/v1/chat/completions";
 const MODELS = "https://api.venice.ai/api/v1/models?type=text";
 const DEFAULT_MODEL = "qwen3-vl-235b-a22b";
-const DROP_HTML = `<span id="dropText">Tap or drop a photo<small>jpg · png · heic · webp</small></span>`;
+const DROP_HTML = `<span id="dropText">Tap or drop a photo<small>jpg · png · heic · webp<br>best: side-on, whole shaft in frame, card laid beside it</small></span>`;
 
 const OPTIONS = {
   c: ["cut","uncut"],
@@ -199,14 +221,23 @@ const OPTIONS = {
   t: ["light","medium","dark"],
   v: ["straight","up","left","right"]
 };
+const SHOT_FACTOR = { profile:1.00, three_quarter:1.10, topdown:1.22, pov:1.32, macro:1.18 };
+const SHOT_LABEL = {
+  profile:"side-on profile", three_quarter:"three-quarter angle",
+  topdown:"top-down selfie", pov:"POV / extreme low angle", macro:"tight close-up"
+};
+const REF_IN = { card:3.37, ruler:1 };
 
 const state = {
   url:null, file:null, len:7, girth:5.5, girthOn:true,
-  c:"cut", h:"trimmed", t:"medium", v:"straight", model:""
+  c:"cut", h:"trimmed", t:"medium", v:"straight", model:"",
+  rawLen:0, lock:false, corr:1,
+  axisDeg:0, shotFactor:1, refDetected:"none", refType:"none", refPx:0, shaftPx:0
 };
 try {
   const saved = JSON.parse(localStorage.getItem("stick") || "{}");
-  ["len","girth","c","h","t","v","model"].forEach(k => {
+  ["len","girth","c","h","t","v","model","rawLen","lock","corr",
+   "axisDeg","shotFactor","refDetected","refType","refPx","shaftPx"].forEach(k => {
     if (saved[k] !== undefined && saved[k] !== null) state[k] = saved[k];
   });
   if (typeof saved.girthOn === "boolean") state.girthOn = saved.girthOn;
@@ -249,6 +280,27 @@ function ranked(){
   return [...STARS].sort((a,b) => similarity(b) - similarity(a));
 }
 
+function calibValue(){
+  if (state.refType === "none" || !state.refPx || !state.shaftPx) return null;
+  const v = (state.shaftPx / state.refPx) * (REF_IN[state.refType] || 1);
+  return (isFinite(v) && v > 3 && v < 12) ? Math.round(v * 10) / 10 : null;
+}
+function suggestFactor(){
+  const fromAngle = Math.min(1.6, 1 / Math.cos(Math.min(75, state.axisDeg) * Math.PI / 180));
+  const f = Math.max(fromAngle, state.shotFactor * 0.92);
+  const damped = calibValue() ? 1 + (f - 1) * 0.3 : f;
+  return Math.round(Math.min(1.6, Math.max(1, damped)) * 100) / 100;
+}
+function recalc(){
+  const base = calibValue() || state.rawLen;
+  if (!state.lock && base) {
+    state.len = Math.min(10.5, Math.round(base * state.corr * 10) / 10);
+    document.getElementById("len").value = state.len;
+  }
+  save();
+  render();
+}
+
 function render(){
   const [title, desc] = verdict(state.len, state.girth);
   document.getElementById("vTitle").textContent = title;
@@ -258,6 +310,16 @@ function render(){
   document.getElementById("lenOut").textContent = state.len.toFixed(1) + " in";
   document.getElementById("girthOut").textContent = state.girth.toFixed(1) + " in";
   document.getElementById("analyse").disabled = !state.file;
+
+  if (state.rawLen) {
+    document.getElementById("corrOut").textContent = state.corr.toFixed(2) + "×";
+    document.getElementById("corrWrap").style.display = "block";
+    const cv = calibValue();
+    const cn = document.getElementById("corrNote");
+    cn.style.display = "block";
+    cn.innerHTML = `span ${state.rawLen.toFixed(1)}" · ~${Math.round(state.axisDeg)}° · suggested ${suggestFactor().toFixed(2)}×` +
+      (cv ? ` · calibration <b style="color:var(--fg)">${cv.toFixed(1)}"</b>` : ` · no card or ruler found`);
+  }
 
   document.getElementById("cards").innerHTML = ranked().slice(0,3).map(s => `
     <div class="card">
@@ -401,11 +463,16 @@ async function refreshModels(){
 
 const PROMPT = `You are estimating the size and shape of an erect penis in a photo, for comparison against measured adult performers.
 Return ONLY minified JSON, no prose, no code fences:
-{"length_in":number,"girth_in":number,"cut":"cut"|"uncut","hair":"shaved"|"trimmed"|"natural","tone":"light"|"medium"|"dark","curve":"straight"|"up"|"left"|"right","confidence":"low"|"medium"|"high","note":string}
+{"length_in":number,"girth_in":number,"axis_deg":number,"ref_type":"card"|"ruler"|"none","ref_px":number,"ref_in":number,"shaft_px":number,"shot":"profile"|"three_quarter"|"topdown"|"pov"|"macro","cut":"cut"|"uncut","hair":"shaved"|"trimmed"|"natural","tone":"light"|"medium"|"dark","curve":"straight"|"up"|"left"|"right","confidence":"low"|"medium"|"high","note":string}
 
 Rules:
-- Assume a normal adult erection shot from a fairly standard angle and distance.
-- If a ruler, tape, or a credit card (85.6mm wide) is visible, use it to calibrate and raise confidence.
+- length_in is the apparent span visible in the frame, not a corrected figure.
+- axis_deg: the angle between the shaft and the image plane. 0 = shaft parallel to the lens (a true side profile), 90 = shaft pointing straight at the lens. Judge from perspective convergence, how foreshortened the glans looks, and how much of the body is in frame.
+- ref_type: "card" if a bank or credit card is visible, "ruler" if a ruler or tape is visible, otherwise "none".
+- ref_px: apparent length in pixels of the card's LONG edge, or of exactly one inch of the ruler. shaft_px: apparent length in pixels from the pubic bone to the tip of the glans. Measure each along its own axis. Return 0 if not visible.
+- ref_in: 3.37 for a card, 1 for a ruler inch.
+- Always return axis_deg and shot even with no reference.
+- shot: profile = shaft roughly perpendicular to the lens; three_quarter = around 45 degrees; topdown = camera above pointing down the shaft; pov = lens near the tip looking along the shaft; macro = tight crop with little body in frame.
 - cut: "cut" if a circumcision scar or fully exposed glans with no loose skin behind the head; "uncut" only if a foreskin or retracted sleeve is clearly visible.
 - hair: "shaved" if the base is bare skin, "trimmed" if short uniform stubble, "natural" if full and untrimmed.
 - tone: relative to a mid-range reference, not to the surroundings.
@@ -477,25 +544,39 @@ document.getElementById("analyse").addEventListener("click", async () => {
     }
     if (!out) throw lastErr || new Error("All models failed.");
 
-    const len = Math.min(10.5, Math.max(4, +out.length_in));
+    const raw = Math.min(10.5, Math.max(4, +out.length_in));
     const gir = Math.min(7.5, Math.max(4, +out.girth_in));
-    if (!isFinite(len)) throw new Error("No usable length returned.");
+    if (!isFinite(raw)) throw new Error("No usable length returned.");
 
-    state.len = Math.round(len * 10) / 10;
-    state.girth = Math.round(gir * 10) / 10;
+    state.rawLen = Math.round(raw * 10) / 10;
+    state.axisDeg = Math.min(75, Math.max(0, +out.axis_deg || 0));
+    state.shotFactor = SHOT_FACTOR[out.shot] || 1;
+    state.refDetected = ["card","ruler"].includes(out.ref_type) ? out.ref_type : "none";
+    state.refPx = +out.ref_px || 0;
+    state.shaftPx = +out.shaft_px || 0;
+    state.refType = state.refDetected;
+    document.getElementById("ref").value = "auto";
+
     state.girthOn = true;
+    if (!state.lock) state.girth = Math.round(gir * 10) / 10;
     if (OPTIONS.c.includes(out.cut)) state.c = out.cut;
     if (OPTIONS.h.includes(out.hair)) state.h = out.hair;
     if (OPTIONS.t.includes(out.tone)) state.t = out.tone;
     if (OPTIONS.v.includes(out.curve)) state.v = out.curve;
 
-    document.getElementById("len").value = state.len;
+    state.corr = suggestFactor();
+    document.getElementById("corr").value = state.corr;
     document.getElementById("girth").value = state.girth;
     document.getElementById("girth").disabled = false;
     document.getElementById("gOn").checked = true;
-    save(); buildSegs(); render();
+    document.getElementById("corrWrap").style.display = "block";
+    save();
+    buildSegs();
+    recalc();
 
-    note(`Estimate: <b style="color:var(--fg)">${state.len.toFixed(1)}" × ${state.girth.toFixed(1)}"</b> — ${state.c}, ${state.h}, ${state.t}, ${state.v}. Confidence ${out.confidence || "unknown"}, via ${used}. ${out.note || ""}<br>Sliders and tags are live; correct anything the read got wrong and the matches follow.`);
+    const cv = calibValue();
+    const shown = Math.min(10.5, (cv || state.rawLen) * state.corr);
+    note(`Frame reads <b style="color:var(--fg)">${state.rawLen.toFixed(1)}"</b> of apparent span at ~${Math.round(state.axisDeg)}° to the lens — ${SHOT_LABEL[out.shot] || "unknown angle"}.${cv ? ` Card calibration gives <b style="color:var(--fg)">${cv.toFixed(1)}"</b>.` : ""} Suggested correction ${state.corr.toFixed(2)}× → <b style="color:var(--fg)">${shown.toFixed(1)}"</b>${state.lock ? " (length locked)" : ""}. Confidence ${out.confidence || "unknown"}, via ${used}. ${out.note || ""}`);
   } catch (err) {
     const msg = String(err && err.message || err);
     note(/Failed to fetch|NetworkError|Load failed/i.test(msg)
@@ -524,9 +605,7 @@ function gauntletIdle(){
 function nextRound(){
   if (g.round >= ROUNDS) return endGauntlet();
   g.round++;
-  const pool = ranked()
-    .filter(s => Math.abs(s.l - g.est) < 2.6)
-    .slice(0, 8);
+  const pool = ranked().filter(s => Math.abs(s.l - g.est) < 2.6).slice(0, 8);
   g.ref = pool.length
     ? pool[Math.floor(Math.random() * pool.length)]
     : ranked()[Math.floor(Math.random() * 6)];
@@ -567,14 +646,21 @@ function endGauntlet(){
   document.getElementById("gAgain").addEventListener("click", gauntletIdle);
 }
 
-/* ---------- sliders + key ---------- */
+/* ---------- sliders, lock, reference, key ---------- */
 const lenEl = document.getElementById("len");
 const girthEl = document.getElementById("girth");
 const gOnEl = document.getElementById("gOn");
+const corrEl = document.getElementById("corr");
+const lockEl = document.getElementById("lock");
+const refEl = document.getElementById("ref");
+
 lenEl.value = state.len;
 girthEl.value = state.girth;
 gOnEl.checked = state.girthOn;
 girthEl.disabled = !state.girthOn;
+corrEl.value = state.corr;
+lockEl.checked = state.lock;
+refEl.value = state.refType === state.refDetected ? "auto" : state.refType;
 
 lenEl.addEventListener("input", e => { state.len = +e.target.value; render(); save(); });
 girthEl.addEventListener("input", e => { state.girth = +e.target.value; render(); save(); });
@@ -582,6 +668,18 @@ gOnEl.addEventListener("change", e => {
   state.girthOn = e.target.checked;
   girthEl.disabled = !state.girthOn;
   save();
+});
+corrEl.addEventListener("input", e => {
+  state.corr = +e.target.value;
+  recalc();
+});
+lockEl.addEventListener("change", e => {
+  state.lock = e.target.checked;
+  if (!state.lock) recalc(); else { save(); render(); }
+});
+refEl.addEventListener("change", e => {
+  state.refType = e.target.value === "auto" ? state.refDetected : e.target.value;
+  recalc();
 });
 
 const keyEl = document.getElementById("key");
