@@ -66,6 +66,8 @@
   .card .txt b{font-size:12px;font-weight:500;display:block}
   .card .txt span{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
   .card .txt em{font-size:10.5px;color:var(--faint);font-style:normal;display:block;margin-top:3px}
+  .match{position:absolute;top:6px;right:6px;padding:2px 7px;border-radius:20px;background:#0f1216cc;border:1px solid var(--line);font-size:10px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}
+  .match.hi{color:#fff;background:var(--blue);border-color:var(--blue)}
   .ladder{border-top:1px solid var(--line)}
   .row{display:flex;align-items:center;gap:11px;padding:7px 6px;border-bottom:1px solid #1b212a}
   .row.beat{background:var(--hi)}
@@ -101,7 +103,7 @@
 <body>
 <div class="wrap">
   <h1>The measuring stick</h1>
-  <p class="sub">Upload a photo, let a vision model read it, get ranked against measured pornstars — matched against cocks that actually look like yours. The file is read locally and only leaves your machine if you press analyse.</p>
+  <p class="sub">Upload a photo, let a vision model read it, get ranked against measured pornstars — and against close-ups that actually look like yours. The file is read locally and only leaves your machine if you press analyse.</p>
 
   <div class="grid">
     <div>
@@ -142,6 +144,10 @@
       <div class="seg" id="segHair"><span>Hair</span></div>
       <div class="seg" id="segTone"><span>Tone</span></div>
       <div class="seg" id="segCurve"><span>Curve</span></div>
+      <div class="seg" id="segGlans"><span>Glans shape</span></div>
+      <div class="seg" id="segShaft"><span>Shaft thickness</span></div>
+      <div class="seg" id="segSplit"><span>Tone split</span></div>
+      <div class="seg" id="segSulcus"><span>Coronal sulcus</span></div>
     </div>
   </div>
 
@@ -158,6 +164,9 @@
 
   <h3>No API key? Rank it by eye instead</h3>
   <div id="gauntlet"></div>
+
+  <h3>Close-ups that look like yours</h3>
+  <div class="cards" id="looks"></div>
 
   <h3>Most similar pros</h3>
   <div class="cards" id="cards"></div>
@@ -180,7 +189,7 @@
   <footer>
     Length is the primary rank; girth shifts the verdict copy and percentile.
     The model reports the apparent span in the frame, so a top-down or POV shot is corrected by the shaft's angle to the lens, and a credit card or ruler in shot is used to solve the length outright.
-    Matching uses cut, hair, tone and curve so the comparison is against cocks shaped like yours, not just numerically close ones.
+    The close-up panel scores a visual signature — glans shape, shaft thickness, tone split, sulcus depth, cut and curve — so it compares against cocks that look like yours rather than numerically close ones. It is a curated set, not image similarity; add your own URLs to CLOSEUPS to widen it.
     Measurements are disputed across sources — reference, not gospel.
     Three performers had no distinct reference shot and show initials instead of a wrong cock.
     Data: <a href="https://nichepornsites.com/cock-sizes-of-famous-pornstars/" style="color:var(--faint)">nichepornsites, Nov 2026</a>.
@@ -208,6 +217,21 @@ const STARS = [
   {n:"Rocco Siffredi", l:6.9, c:"uncut", h:"natural", t:"medium", v:"up", img:"https://cdni.pornpics.com/460/5/64/11716486/11716486_009_4126.jpg"},
   {n:"Manuel Ferrara", l:6.4, c:"uncut", h:"natural", t:"light", v:"up", img:""}
 ];
+
+/* curated close-up reference set — tight framing, tagged on visual signature */
+const CLOSEUPS = [
+  {p:"Danny D", img:"https://static-ca-cdn.eporner.com/gallery/kf/Gx/EMsutXfGxkf/38193976-1000296605_296x1000.jpg",
+   gl:"wide_flare", sh:"thick", ts:"dark_shaft_pink_head", su:"deep", c:"cut", v:"up", l:8.5},
+  {p:"Danny D (clip)", img:"https://egl.phncdn.com/gif/51261071.gif?validfrom=1762923600&validto=4891363200&hash=FY00C3mAV7hmbxyLN9bQnHw4KZY%3D",
+   gl:"wide_flare", sh:"thick", ts:"dark_shaft_pink_head", su:"deep", c:"cut", v:"up", l:8.5},
+  {p:"Peter North", img:"http://porncorporation.com/wp-content/uploads/2012/11/tasha_reign_blowjob_peter_north_pov_close_up.jpg",
+   gl:"wide_flare", sh:"thick", ts:"even", su:"deep", c:"cut", v:"straight", l:8.5},
+  {p:"Unnamed (thick POV)", img:"https://ei.phncdn.com/videos/202308/20/437792061/original/(m=qZK-KUYbeaSaaTbaAaaaa)(mh=qBcGqa1QHISetql6)0.jpg",
+   gl:"bulbous", sh:"thick", ts:"even", su:"deep", c:"uncut", v:"straight", l:0},
+  {p:"Johnny Sins", img:"https://cumception.com/wp-content/upload/2024/04/johnny_sins_pen-933.jpg",
+   gl:"round", sh:"medium", ts:"even", su:"shallow", c:"cut", v:"straight", l:6.9}
+];
+
 const SORTED = [...STARS].sort((a,b)=>b.l-a.l);
 const initials = n => n.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
 const API = "https://api.venice.ai/api/v1/chat/completions";
@@ -219,7 +243,11 @@ const OPTIONS = {
   c: ["cut","uncut"],
   h: ["shaved","trimmed","natural"],
   t: ["light","medium","dark"],
-  v: ["straight","up","left","right"]
+  v: ["straight","up","left","right"],
+  gl: ["wide_flare","bulbous","round","blunt","small"],
+  sh: ["thick","medium","slim"],
+  ts: ["dark_shaft_pink_head","even"],
+  su: ["deep","shallow"]
 };
 const SHOT_FACTOR = { profile:1.00, three_quarter:1.10, topdown:1.22, pov:1.32, macro:1.18 };
 const SHOT_LABEL = {
@@ -231,12 +259,13 @@ const REF_IN = { card:3.37, ruler:1 };
 const state = {
   url:null, file:null, len:7, girth:5.5, girthOn:true,
   c:"cut", h:"trimmed", t:"medium", v:"straight", model:"",
+  gl:"wide_flare", sh:"thick", ts:"even", su:"deep",
   rawLen:0, lock:false, corr:1,
   axisDeg:0, shotFactor:1, refDetected:"none", refType:"none", refPx:0, shaftPx:0
 };
 try {
   const saved = JSON.parse(localStorage.getItem("stick") || "{}");
-  ["len","girth","c","h","t","v","model","rawLen","lock","corr",
+  ["len","girth","c","h","t","v","model","gl","sh","ts","su","rawLen","lock","corr",
    "axisDeg","shotFactor","refDetected","refType","refPx","shaftPx"].forEach(k => {
     if (saved[k] !== undefined && saved[k] !== null) state[k] = saved[k];
   });
@@ -280,6 +309,29 @@ function ranked(){
   return [...STARS].sort((a,b) => similarity(b) - similarity(a));
 }
 
+/* visual signature scoring — weighted to the features that actually read as "same cock" */
+const SIG_MAX = 12;
+function sigScore(x){
+  let s = 0;
+  if (x.gl === state.gl) s += 4;
+  if (x.c === state.c) s += 2;
+  if (x.ts === state.ts) s += 2;
+  if (x.sh === state.sh) s += 2;
+  if (x.su === state.su) s += 1;
+  if (x.v === state.v) s += 1;
+  return s;
+}
+function sigReasons(x){
+  const out = [];
+  if (x.gl === state.gl) out.push("same glans shape");
+  if (x.c === state.c) out.push(x.c);
+  if (x.ts === state.ts) out.push("same tone split");
+  if (x.sh === state.sh) out.push("same thickness");
+  if (x.su === state.su) out.push("same sulcus");
+  if (x.v === state.v) out.push("same curve");
+  return out.slice(0, 4).join(" · ") || "no close features";
+}
+
 function calibValue(){
   if (state.refType === "none" || !state.refPx || !state.shaftPx) return null;
   const v = (state.shaftPx / state.refPx) * (REF_IN[state.refType] || 1);
@@ -321,6 +373,18 @@ function render(){
       (cv ? ` · calibration <b style="color:var(--fg)">${cv.toFixed(1)}"</b>` : ` · no card or ruler found`);
   }
 
+  document.getElementById("looks").innerHTML = [...CLOSEUPS]
+    .map(x => ({x, s: sigScore(x)}))
+    .sort((a,b) => b.s - a.s)
+    .map(({x,s}) => {
+      const pct = Math.round(s / SIG_MAX * 100);
+      return `
+      <div class="card">
+        <div class="ph">${initials(x.p)}<span class="match ${pct >= 75 ? "hi" : ""}">${pct}%</span>${x.img ? `<img src="${x.img}" alt="${x.p}" ${R} loading="lazy" onerror="this.remove()">` : ""}</div>
+        <div class="txt"><b>${x.p}</b><span>${x.gl.replace("_"," ")} · ${x.sh}</span><em>${sigReasons(x)}</em></div>
+      </div>`;
+    }).join("");
+
   document.getElementById("cards").innerHTML = ranked().slice(0,3).map(s => `
     <div class="card">
       <div class="ph">${initials(s.n)}${s.img ? `<img src="${s.img}" alt="${s.n}" ${R} loading="lazy" onerror="this.remove()">` : ""}</div>
@@ -342,13 +406,13 @@ function save(){
 }
 
 /* ---------- attribute controls ---------- */
-const SEGMAP = { c:"segCut", h:"segHair", t:"segTone", v:"segCurve" };
+const SEGMAP = { c:"segCut", h:"segHair", t:"segTone", v:"segCurve", gl:"segGlans", sh:"segShaft", ts:"segSplit", su:"segSulcus" };
 function buildSegs(){
   Object.entries(SEGMAP).forEach(([key, id]) => {
     const el = document.getElementById(id);
     const label = el.querySelector("span").outerHTML;
     el.innerHTML = label + OPTIONS[key].map(o =>
-      `<button data-k="${key}" data-v="${o}" class="${state[key]===o?"on":""}">${o}</button>`
+      `<button data-k="${key}" data-v="${o}" class="${state[key]===o?"on":""}">${o.replace(/_/g," ")}</button>`
     ).join("");
   });
   document.querySelectorAll(".seg button").forEach(b => {
@@ -461,9 +525,9 @@ async function refreshModels(){
   }
 }
 
-const PROMPT = `You are estimating the size and shape of an erect penis in a photo, for comparison against measured adult performers.
+const PROMPT = `You are estimating the size, shape and visual signature of an erect penis in a photo, for comparison against measured adult performers and against close-up reference shots.
 Return ONLY minified JSON, no prose, no code fences:
-{"length_in":number,"girth_in":number,"axis_deg":number,"ref_type":"card"|"ruler"|"none","ref_px":number,"ref_in":number,"shaft_px":number,"shot":"profile"|"three_quarter"|"topdown"|"pov"|"macro","cut":"cut"|"uncut","hair":"shaved"|"trimmed"|"natural","tone":"light"|"medium"|"dark","curve":"straight"|"up"|"left"|"right","confidence":"low"|"medium"|"high","note":string}
+{"length_in":number,"girth_in":number,"axis_deg":number,"ref_type":"card"|"ruler"|"none","ref_px":number,"ref_in":number,"shaft_px":number,"shot":"profile"|"three_quarter"|"topdown"|"pov"|"macro","cut":"cut"|"uncut","hair":"shaved"|"trimmed"|"natural","tone":"light"|"medium"|"dark","curve":"straight"|"up"|"left"|"right","glans":"wide_flare"|"bulbous"|"round"|"blunt"|"small","shaft":"thick"|"medium"|"slim","split":"dark_shaft_pink_head"|"even","sulcus":"deep"|"shallow","confidence":"low"|"medium"|"high","note":string}
 
 Rules:
 - length_in is the apparent span visible in the frame, not a corrected figure.
@@ -477,6 +541,10 @@ Rules:
 - hair: "shaved" if the base is bare skin, "trimmed" if short uniform stubble, "natural" if full and untrimmed.
 - tone: relative to a mid-range reference, not to the surroundings.
 - curve: the direction the shaft bends away from the body's vertical axis; "straight" if under about 10 degrees.
+- glans: "wide_flare" if the head is visibly wider than the shaft with a pronounced overhanging corona; "bulbous" if large and rounded without overhang; "round" if proportionate and neat; "blunt" if flat-fronted; "small" if narrower than the shaft.
+- shaft: "thick" if it reads wide relative to the glans, "medium", or "slim".
+- split: "dark_shaft_pink_head" if the glans is clearly a different, pinker tone than the shaft; "even" if it is all one tone.
+- sulcus: "deep" if there is a pronounced groove/undercut behind the corona; "shallow" if the head-to-shaft transition is smooth.
 - If the framing is foreshortened, cropped, or the angle is extreme, lower confidence and say why in note.
 - Clamp length to 4.0-10.5 and girth to 4.0-7.5.
 - note: one sentence, max 20 words, on what in the image drove the estimate.
@@ -559,10 +627,10 @@ document.getElementById("analyse").addEventListener("click", async () => {
 
     state.girthOn = true;
     if (!state.lock) state.girth = Math.round(gir * 10) / 10;
-    if (OPTIONS.c.includes(out.cut)) state.c = out.cut;
-    if (OPTIONS.h.includes(out.hair)) state.h = out.hair;
-    if (OPTIONS.t.includes(out.tone)) state.t = out.tone;
-    if (OPTIONS.v.includes(out.curve)) state.v = out.curve;
+    ["c","h","t","v","gl","sh","ts","su"].forEach(k => {
+      const src = { ts:"split" }[k] || k;
+      if (OPTIONS[k].includes(out[src])) state[k] = out[src];
+    });
 
     state.corr = suggestFactor();
     document.getElementById("corr").value = state.corr;
@@ -576,7 +644,7 @@ document.getElementById("analyse").addEventListener("click", async () => {
 
     const cv = calibValue();
     const shown = Math.min(10.5, (cv || state.rawLen) * state.corr);
-    note(`Frame reads <b style="color:var(--fg)">${state.rawLen.toFixed(1)}"</b> of apparent span at ~${Math.round(state.axisDeg)}° to the lens — ${SHOT_LABEL[out.shot] || "unknown angle"}.${cv ? ` Card calibration gives <b style="color:var(--fg)">${cv.toFixed(1)}"</b>.` : ""} Suggested correction ${state.corr.toFixed(2)}× → <b style="color:var(--fg)">${shown.toFixed(1)}"</b>${state.lock ? " (length locked)" : ""}. Confidence ${out.confidence || "unknown"}, via ${used}. ${out.note || ""}`);
+    note(`Frame reads <b style="color:var(--fg)">${state.rawLen.toFixed(1)}"</b> of apparent span at ~${Math.round(state.axisDeg)}° to the lens — ${SHOT_LABEL[out.shot] || "unknown angle"}.${cv ? ` Card calibration gives <b style="color:var(--fg)">${cv.toFixed(1)}"</b>.` : ""} Suggested correction ${state.corr.toFixed(2)}× → <b style="color:var(--fg)">${shown.toFixed(1)}"</b>${state.lock ? " (length locked)" : ""}. Signature: ${state.gl.replace("_"," ")}, ${state.sh}, ${state.su} sulcus. Confidence ${out.confidence || "unknown"}, via ${used}. ${out.note || ""}`);
   } catch (err) {
     const msg = String(err && err.message || err);
     note(/Failed to fetch|NetworkError|Load failed/i.test(msg)
